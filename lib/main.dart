@@ -1,15 +1,20 @@
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(const GedungPintarApp());
+import 'app.dart';
+import 'data/app_dependencies.dart';
+import 'data/mock/mock_database.dart';
+import 'data/mock/mock_seed.dart';
 
-/// Placeholder root widget. Replaced in a later step.
-class GedungPintarApp extends StatelessWidget {
-  const GedungPintarApp({super.key});
+void main() {
+  // Clean web URLs (/karyawan/beranda instead of /#/karyawan/beranda).
+  // Does nothing on Android.
+  usePathUrlStrategy();
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Gedung Pintar'))),
-    );
-  }
+  // Phase 1: in-memory mock data with a small fake network delay.
+  final db = seedDemoData(
+    MockDatabase(latency: const Duration(milliseconds: 300)),
+  );
+
+  runApp(GedungPintarApp(dependencies: AppDependencies.mock(db)));
 }

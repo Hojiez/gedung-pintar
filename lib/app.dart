@@ -1,0 +1,68 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import 'core/constants/app_strings.dart';
+import 'core/router/app_router.dart';
+import 'core/session/session_controller.dart';
+import 'core/theme/app_theme.dart';
+import 'data/app_dependencies.dart';
+import 'data/repositories/attendance_repository.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/building_repository.dart';
+import 'data/repositories/company_repository.dart';
+import 'data/repositories/employee_repository.dart';
+import 'data/repositories/loyalty_repository.dart';
+import 'data/repositories/order_repository.dart';
+import 'data/repositories/service_repository.dart';
+
+/// The root widget.
+///
+/// Makes every repository and the session available to the whole widget tree
+/// through `provider`, then starts the router.
+class GedungPintarApp extends StatefulWidget {
+  const GedungPintarApp({super.key, required this.dependencies});
+
+  final AppDependencies dependencies;
+
+  @override
+  State<GedungPintarApp> createState() => _GedungPintarAppState();
+}
+
+class _GedungPintarAppState extends State<GedungPintarApp> {
+  late final SessionController _session = SessionController(
+    widget.dependencies.auth,
+  );
+  late final GoRouter _router = createRouter(_session);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    _session.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final deps = widget.dependencies;
+    return MultiProvider(
+      providers: [
+        Provider<AuthRepository>.value(value: deps.auth),
+        Provider<BuildingRepository>.value(value: deps.buildings),
+        Provider<CompanyRepository>.value(value: deps.companies),
+        Provider<EmployeeRepository>.value(value: deps.employees),
+        Provider<LoyaltyRepository>.value(value: deps.loyalty),
+        Provider<ServiceRepository>.value(value: deps.services),
+        Provider<OrderRepository>.value(value: deps.orders),
+        Provider<AttendanceRepository>.value(value: deps.attendance),
+        ChangeNotifierProvider.value(value: _session),
+      ],
+      child: MaterialApp.router(
+        title: AppStrings.appName,
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(),
+        routerConfig: _router,
+      ),
+    );
+  }
+}

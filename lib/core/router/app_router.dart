@@ -1,0 +1,70 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../features/auth/view_models/login_view_model.dart';
+import '../../features/auth/views/login_screen.dart';
+import '../../features/shell/adaptive_shell.dart';
+import '../../models/app_user.dart';
+import '../session/session_controller.dart';
+import '../widgets/placeholder_page.dart';
+import 'app_routes.dart';
+
+/// Builds the app's router.
+///
+/// [redirect] runs on every navigation and whenever the session changes:
+/// - not logged in -> login page
+/// - logged in on the login page, or on another role's URL -> own home page
+GoRouter createRouter(SessionController session) {
+  return GoRouter(
+    initialLocation: AppRoutes.login,
+    refreshListenable: session,
+    redirect: (context, state) {
+      final user = session.currentUser;
+      final location = state.matchedLocation;
+      final atLogin = location == AppRoutes.login;
+
+      if (user == null) return atLogin ? null : AppRoutes.login;
+      if (atLogin || !location.startsWith(AppRoutes.prefixFor(user.role))) {
+        return AppRoutes.homeFor(user.role);
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: AppRoutes.login,
+        builder: (context, state) => ChangeNotifierProvider(
+          create: (context) => LoginViewModel(
+            auth: context.read(),
+            companies: context.read(),
+            session: context.read(),
+          )..load(),
+          child: const LoginScreen(),
+        ),
+      ),
+      for (final role in UserRole.values) _roleShell(role),
+    ],
+  );
+}
+
+/// One shell (sidebar / bottom bar) per role, with one branch per menu item.
+/// Each branch keeps its own state when switching tabs.
+StatefulShellRoute _roleShell(UserRole role) {
+  return StatefulShellRoute.indexedStack(
+    builder: (context, state, shell) => AdaptiveShell(shell: shell),
+    branches: [
+      for (final item in AppRoutes.navItemsFor(role))
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: item.path,
+              builder: (context, state) => _pageFor(item),
+            ),
+          ],
+        ),
+    ],
+  );
+}
+
+/// The page for each menu item. Placeholders are replaced in steps 5 and 6.
+Widget _pageFor(NavItem item) => PlaceholderPage(title: item.label);
