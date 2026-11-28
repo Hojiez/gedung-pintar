@@ -4,6 +4,7 @@ import '../../models/attendance_record.dart';
 
 abstract interface class AttendanceRepository {
   /// Records a check-in now. Phase 1 placeholder: no GPS or face check.
+  /// Fails if the requester already checked in today.
   Future<Result<AttendanceRecord>> checkIn(AppUser requester);
 
   /// The requester's own check-ins. Newest first.

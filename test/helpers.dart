@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:gedung_pintar/core/result.dart';
 import 'package:gedung_pintar/data/mock/mock_database.dart';
 import 'package:gedung_pintar/data/mock/mock_seed.dart';
@@ -22,3 +23,6 @@ AppFailure failureOf<T>(Result<T> result) => switch (result) {
   Ok(:final value) => fail('Expected Err, got Ok($value)'),
   Err(:final failure) => failure,
 };
+
+/// Loads Indonesian date names. Call in `setUpAll` for tests that show dates.
+Future<void> initIntl() => initializeDateFormatting('id_ID');

@@ -1,0 +1,123 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../../core/result.dart';
+import '../../../../core/utils/dates.dart';
+import '../../../../data/repositories/attendance_repository.dart';
+import '../../../../data/repositories/company_repository.dart';
+import '../../../../data/repositories/loyalty_repository.dart';
+import '../../../../models/app_user.dart';
+import '../../../../models/attendance_record.dart';
+import '../../../../models/company.dart';
+import '../../../../models/loyalty_transaction.dart';
+
+/// State and actions for the employee's Beranda.
+class HomeViewModel extends ChangeNotifier {
+  HomeViewModel({
+    required this.user,
+    required this._loyalty,
+    required this._attendance,
+    required this._companies,
+    DateTime Function()? clock,
+  }) : _now = clock ?? DateTime.now {
+    // Refresh the balance when points change elsewhere (e.g. an order).
+    _pointsSubscription = _loyalty.changes.listen((_) => _loadPoints());
+  }
+
+  static const recentLimit = 5;
+
+  final AppUser user;
+  final LoyaltyRepository _loyalty;
+  final AttendanceRepository _attendance;
+  final CompanyRepository _companies;
+  final DateTime Function() _now;
+  late final StreamSubscription<void> _pointsSubscription;
+  bool _disposed = false;
+
+  bool isLoading = false;
+  AppFailure? loadError;
+
+  int points = 0;
+  List<LoyaltyTransaction> recentTransactions = const [];
+  Company? company;
+
+  /// Today's check-in, or null if the user has not checked in yet.
+  AttendanceRecord? todayCheckIn;
+  bool isCheckingIn = false;
+  AppFailure? checkInError;
+
+  bool get hasCheckedInToday => todayCheckIn != null;
+
+  Future<void> load() async {
+    isLoading = true;
+    loadError = null;
+    _notify();
+    // Independent requests run at the same time.
+    await Future.wait([
+      _loadPoints(notify: false),
+      _loadCompany(),
+      _loadTodayCheckIn(),
+    ]);
+    isLoading = false;
+    _notify();
+  }
+
+  Future<void> checkIn() async {
+    if (isCheckingIn || hasCheckedInToday) return;
+    isCheckingIn = true;
+    checkInError = null;
+    _notify();
+    switch (await _attendance.checkIn(user)) {
+      case Ok(:final value):
+        todayCheckIn = value;
+      case Err(:final failure):
+        checkInError = failure;
+    }
+    isCheckingIn = false;
+    _notify();
+  }
+
+  Future<void> _loadPoints({bool notify = true}) async {
+    final (account, history) = await (
+      _loyalty.getMyAccount(user),
+      _loyalty.listMyTransactions(user),
+    ).wait;
+    switch (account) {
+      case Ok(:final value):
+        points = value.points;
+      case Err(:final failure):
+        loadError = failure;
+    }
+    if (history case Ok(:final value)) {
+      recentTransactions = value.take(recentLimit).toList();
+    }
+    if (notify) _notify();
+  }
+
+  Future<void> _loadCompany() async {
+    if (await _companies.getMyCompany(user) case Ok(:final value)) {
+      company = value;
+    }
+  }
+
+  Future<void> _loadTodayCheckIn() async {
+    if (await _attendance.listMyAttendance(user) case Ok(:final value)) {
+      final now = _now();
+      todayCheckIn = value
+          .where((a) => isSameDay(a.checkInAt, now))
+          .firstOrNull;
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _pointsSubscription.cancel();
+    super.dispose();
+  }
+}

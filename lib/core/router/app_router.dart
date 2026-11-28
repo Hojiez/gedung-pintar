@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../features/auth/view_models/login_view_model.dart';
 import '../../features/auth/views/login_screen.dart';
+import '../../features/employee/home/views/home_screen.dart';
+import '../../features/employee/services/views/services_screen.dart';
+import '../../features/profile/views/profile_screen.dart';
 import '../../features/shell/adaptive_shell.dart';
 import '../../models/app_user.dart';
 import '../session/session_controller.dart';
@@ -66,5 +69,12 @@ StatefulShellRoute _roleShell(UserRole role) {
   );
 }
 
-/// The page for each menu item. Placeholders are replaced in steps 5 and 6.
-Widget _pageFor(NavItem item) => PlaceholderPage(title: item.label);
+/// The page for each menu item. Remaining placeholders are built in step 6.
+Widget _pageFor(NavItem item) => switch (item.path) {
+  AppRoutes.employeeHome => HomeScreen.create(),
+  AppRoutes.employeeServices => ServicesScreen.create(),
+  AppRoutes.employeeProfile ||
+  AppRoutes.hrProfile ||
+  AppRoutes.adminProfile => ProfileScreen.create(),
+  _ => PlaceholderPage(title: item.label),
+};

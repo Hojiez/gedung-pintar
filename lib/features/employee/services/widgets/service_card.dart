@@ -1,0 +1,62 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/widgets/points_label.dart';
+import '../../../../models/service_item.dart';
+import 'category_badge.dart';
+import 'quantity_stepper.dart';
+
+/// One service in the catalog grid.
+class ServiceCard extends StatelessWidget {
+  const ServiceCard({
+    super.key,
+    required this.item,
+    required this.quantity,
+    required this.onIncrement,
+    required this.onDecrement,
+  });
+
+  final ServiceItem item;
+  final int quantity;
+  final VoidCallback onIncrement;
+  final VoidCallback onDecrement;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = quantity > 0;
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: selected ? scheme.secondary : scheme.outlineVariant,
+          width: selected ? 1.5 : 1,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CategoryBadge(category: item.category),
+            const SizedBox(height: 12),
+            Text(
+              item.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            PointsLabel(points: item.pricePoints),
+            const Spacer(),
+            QuantityStepper(
+              quantity: quantity,
+              onIncrement: onIncrement,
+              onDecrement: onDecrement,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

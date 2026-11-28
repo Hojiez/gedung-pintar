@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../models/app_user.dart';
 import '../../models/attendance_record.dart';
 import '../../models/building.dart';
@@ -32,6 +34,14 @@ class MockDatabase {
   final List<AttendanceRecord> attendance = [];
 
   int _sequence = 0;
+
+  final _changes = StreamController<String>.broadcast();
+
+  /// Emits a table name ("loyalty", "orders", ...) whenever it changes.
+  /// Stands in for Supabase Realtime.
+  Stream<String> get changes => _changes.stream;
+
+  void markChanged(String table) => _changes.add(table);
 
   /// Generates ids like `order-1`, `user-2`.
   String nextId(String prefix) => '$prefix-${++_sequence}';

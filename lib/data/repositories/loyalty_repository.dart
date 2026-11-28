@@ -7,6 +7,10 @@ import '../../models/loyalty_transaction.dart';
 abstract interface class LoyaltyRepository {
   Future<Result<LoyaltyAccount>> getMyAccount(AppUser requester);
 
+  /// Emits whenever points data changes, so screens can refresh.
+  /// With Supabase this becomes a Realtime subscription.
+  Stream<void> get changes;
+
   /// Newest first.
   Future<Result<List<LoyaltyTransaction>>> listMyTransactions(
     AppUser requester,

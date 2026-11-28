@@ -1,0 +1,95 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/format/formatters.dart';
+import '../../../../core/theme/app_colors.dart';
+
+/// The big "Absen Masuk" button. Turns into a confirmation once checked in.
+/// Phase 1 placeholder: no face or location check yet.
+class CheckInCard extends StatelessWidget {
+  const CheckInCard({
+    super.key,
+    required this.checkedInAt,
+    required this.isBusy,
+    required this.onCheckIn,
+  });
+
+  final DateTime? checkedInAt;
+  final bool isBusy;
+  final VoidCallback onCheckIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final checkedInAt = this.checkedInAt;
+    final done = checkedInAt != null;
+
+    return Card(
+      color: done ? AppColors.verde : AppColors.azul,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        onTap: done || isBusy ? null : onCheckIn,
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: isBusy
+                    ? const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(
+                        done ? Icons.check : Icons.fingerprint,
+                        color: Colors.white,
+                        size: 30,
+                      ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      done
+                          ? AppStrings.checkedInTitle
+                          : AppStrings.checkInTitle,
+                      style: textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      done
+                          ? '${AppStrings.checkedInAt} ${Formatters.time(checkedInAt)}'
+                          : AppStrings.checkInNotYet,
+                      style: const TextStyle(color: AppColors.areia),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      AppStrings.checkInNote,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: AppColors.areia.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

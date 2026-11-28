@@ -10,6 +10,9 @@ class MockLoyaltyRepository implements LoyaltyRepository {
   final MockDatabase _db;
 
   @override
+  Stream<void> get changes => _db.changes.where((table) => table == 'loyalty');
+
+  @override
   Future<Result<LoyaltyAccount>> getMyAccount(AppUser requester) async {
     await _db.simulateLatency();
     final account = _db.loyaltyAccounts[requester.id];

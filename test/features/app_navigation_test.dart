@@ -48,6 +48,8 @@ void expectMenu(List<String> expected, {List<String> absent = const []}) {
 }
 
 void main() {
+  setUpAll(initIntl);
+
   testWidgets('login shows exactly the three demo accounts', (tester) async {
     await pumpApp(tester);
 

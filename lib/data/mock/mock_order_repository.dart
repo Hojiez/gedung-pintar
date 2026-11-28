@@ -81,6 +81,9 @@ class MockOrderRepository implements OrderRepository {
       createdAt: now,
     );
     _db.orders.add(order);
+    _db
+      ..markChanged('loyalty')
+      ..markChanged('orders');
     return Result.ok(order);
   }
 
