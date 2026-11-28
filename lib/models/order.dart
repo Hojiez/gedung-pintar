@@ -41,11 +41,11 @@ class Order {
   int get totalPoints => items.fold(0, (sum, line) => sum + line.subtotal);
 
   Order copyWith({OrderStatus? status}) => Order(
-        id: id,
-        userId: userId,
-        buildingId: buildingId,
-        items: items,
-        status: status ?? this.status,
-        createdAt: createdAt,
-      );
+    id: id,
+    userId: userId,
+    buildingId: buildingId,
+    items: items,
+    status: status ?? this.status,
+    createdAt: createdAt,
+  );
 }

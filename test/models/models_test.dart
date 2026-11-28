@@ -11,8 +11,18 @@ void main() {
       userId: 'u1',
       buildingId: 'b1',
       items: const [
-        OrderLine(serviceItemId: 's1', name: 'Galon', pricePoints: 20, quantity: 2),
-        OrderLine(serviceItemId: 's2', name: 'Snack', pricePoints: 5, quantity: 3),
+        OrderLine(
+          serviceItemId: 's1',
+          name: 'Galon',
+          pricePoints: 20,
+          quantity: 2,
+        ),
+        OrderLine(
+          serviceItemId: 's2',
+          name: 'Snack',
+          pricePoints: 5,
+          quantity: 3,
+        ),
       ],
       status: OrderStatus.pending,
       createdAt: DateTime(2026, 1, 1),
