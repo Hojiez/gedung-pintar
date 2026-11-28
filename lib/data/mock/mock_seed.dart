@@ -128,7 +128,7 @@ MockDatabase seedDemoData(MockDatabase db, {bool withHistory = false}) {
     );
   }
 
-  // Services are paid in Rupiah: 1 point per Rp1.000.
+  // Services are paid in Rupiah: 1 point per Rp10.000.
   db.services.addAll(const [
     ServiceItem(
       id: 'svc-galon',

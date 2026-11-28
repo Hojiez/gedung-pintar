@@ -40,7 +40,7 @@ void main() {
 
     await tester.tap(find.text(AppStrings.navHome).first);
     await tester.pumpAndSettle();
-    expect(find.text('170 poin'), findsOneWidget);
+    expect(find.text('152 poin'), findsOneWidget);
   });
 
   testWidgets('Loyalty Shop: redeem a voucher, too expensive is disabled', (

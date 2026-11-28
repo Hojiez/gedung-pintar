@@ -23,8 +23,8 @@ void main() {
   });
 
   group('buying services earns points', () {
-    test('1 point per Rp1.000 is added to the balance', () async {
-      // 2 x galon (20.000) + 1 x snack (5.000) = Rp45.000 -> 45 points
+    test('1 point per Rp10.000 is added to the balance', () async {
+      // 2 x galon (20.000) + 1 x snack (5.000) = Rp45.000 -> 4 points
       final order = unwrap(
         await orders.placeOrder(
           employee,
@@ -33,9 +33,9 @@ void main() {
       );
 
       expect(order.totalRupiah, 45000);
-      expect(order.pointsEarned, 45);
+      expect(order.pointsEarned, 4);
       expect(order.status, OrderStatus.pending);
-      expect(unwrap(await loyalty.getMyAccount(employee)).points, 195);
+      expect(unwrap(await loyalty.getMyAccount(employee)).points, 154);
     });
 
     test('records a positive loyalty transaction for the order', () async {
@@ -43,7 +43,7 @@ void main() {
         await orders.placeOrder(employee, quantities: {'svc-galon': 1}),
       );
       final history = unwrap(await loyalty.listMyTransactions(employee));
-      expect(history.first.amount, 20);
+      expect(history.first.amount, 2);
       expect(history.first.reason, contains(order.id));
     });
 

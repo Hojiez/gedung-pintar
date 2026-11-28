@@ -41,7 +41,7 @@ void main() {
     await MockOrderRepository(db)
         .placeOrder(employee, quantities: {'svc-galon': 1});
     await pumpEventQueue();
-    expect(vm.points, 170);
+    expect(vm.points, 152);
     vm.dispose();
   });
 

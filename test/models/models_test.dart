@@ -39,10 +39,10 @@ void main() {
   });
 
   group('LoyaltyRules', () {
-    test('1 point per Rp1.000, rounded down', () {
-      expect(LoyaltyRules.pointsForPurchase(20000), 20);
-      expect(LoyaltyRules.pointsForPurchase(12500), 12);
-      expect(LoyaltyRules.pointsForPurchase(999), 0);
+    test('1 point per Rp10.000, rounded down', () {
+      expect(LoyaltyRules.pointsForPurchase(20000), 2);
+      expect(LoyaltyRules.pointsForPurchase(45000), 4);
+      expect(LoyaltyRules.pointsForPurchase(9999), 0);
     });
 
     test('streak bonus grows 20, 30, 40 then stays at 50', () {

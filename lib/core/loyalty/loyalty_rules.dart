@@ -3,13 +3,13 @@ import 'dart:math';
 /// All point rules in one place, so they are easy to explain and change.
 ///
 /// Earning:
-///   - Buying services: 1 point per Rp1.000 spent.
+///   - Buying services: 1 point per Rp10.000 spent.
 ///   - Weekly streak: check in on all 5 workdays (Mon–Fri) of a week.
 ///     Week 1 = 20, week 2 = 30, week 3 = 40, then 50 per week.
 ///     Missing a week resets the streak.
 /// Spending: Loyalty Shop rewards (prices are set in the mock seed data).
 abstract final class LoyaltyRules {
-  static const rupiahPerPoint = 1000;
+  static const rupiahPerPoint = 10000;
   static const workdaysPerWeek = 5;
   static const streakBaseBonus = 20;
   static const streakStepBonus = 10;

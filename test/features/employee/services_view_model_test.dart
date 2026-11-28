@@ -45,7 +45,7 @@ void main() {
       ..increment(item('svc-snack'));
     expect(vm.cartCount, 3);
     expect(vm.cartTotal, 45000);
-    expect(vm.pointsToEarn, 45);
+    expect(vm.pointsToEarn, 4);
     vm.decrement(item('svc-galon'));
     expect(vm.cartTotal, 25000);
   });
@@ -55,6 +55,6 @@ void main() {
     final result = await vm.placeOrder();
     expect(result, isA<Ok<Object>>());
     expect(vm.isCartEmpty, isTrue);
-    expect(vm.orders.single.pointsEarned, 20);
+    expect(vm.orders.single.pointsEarned, 2);
   });
 }
