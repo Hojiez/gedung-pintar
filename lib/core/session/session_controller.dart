@@ -27,6 +27,21 @@ class SessionController extends ChangeNotifier {
     return result;
   }
 
+  Future<Result<AppUser>> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    final result = await _auth.signInWithEmail(
+      email: email,
+      password: password,
+    );
+    if (result case Ok(:final value)) {
+      _currentUser = value;
+      notifyListeners();
+    }
+    return result;
+  }
+
   void signOut() {
     _currentUser = null;
     notifyListeners();

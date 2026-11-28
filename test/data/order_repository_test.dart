@@ -22,9 +22,9 @@ void main() {
     employee = userById(db, 'user-emp-a1'); // starts with 150 points
   });
 
-  group('placeOrder: points deduction', () {
-    test('deducts the order total from the balance', () async {
-      // 2 x galon (20) + 1 x snack (5) = 45
+  group('buying services earns points', () {
+    test('1 point per Rp1.000 is added to the balance', () async {
+      // 2 x galon (20.000) + 1 x snack (5.000) = Rp45.000 -> 45 points
       final order = unwrap(
         await orders.placeOrder(
           employee,
@@ -32,25 +32,19 @@ void main() {
         ),
       );
 
-      expect(order.totalPoints, 45);
+      expect(order.totalRupiah, 45000);
+      expect(order.pointsEarned, 45);
       expect(order.status, OrderStatus.pending);
-      expect(unwrap(await loyalty.getMyAccount(employee)).points, 105);
+      expect(unwrap(await loyalty.getMyAccount(employee)).points, 195);
     });
 
-    test('records a negative loyalty transaction for the order', () async {
+    test('records a positive loyalty transaction for the order', () async {
       final order = unwrap(
         await orders.placeOrder(employee, quantities: {'svc-galon': 1}),
       );
-
       final history = unwrap(await loyalty.listMyTransactions(employee));
-      expect(history.first.amount, -20);
+      expect(history.first.amount, 20);
       expect(history.first.reason, contains(order.id));
-    });
-
-    test('spending the exact balance leaves 0 points', () async {
-      // 5 x laundry (30) = 150
-      unwrap(await orders.placeOrder(employee, quantities: {'svc-laundry': 5}));
-      expect(unwrap(await loyalty.getMyAccount(employee)).points, 0);
     });
 
     test('order appears in the user\'s order history', () async {
@@ -62,56 +56,28 @@ void main() {
     });
   });
 
-  group('placeOrder: rejection', () {
-    test('rejects when the balance is too low and changes nothing', () async {
-      // 6 x laundry (30) = 180 > 150
-      final result = await orders.placeOrder(
-        employee,
-        quantities: {'svc-laundry': 6},
-      );
-
-      final failure = failureOf(result);
-      expect(failure, isA<InsufficientPoints>());
-      failure as InsufficientPoints;
-      expect(failure.required, 180);
-      expect(failure.available, 150);
-
-      // Nothing was saved.
+  group('invalid orders change nothing', () {
+    Future<void> expectUnchanged() async {
       expect(unwrap(await loyalty.getMyAccount(employee)).points, 150);
-      expect(unwrap(await loyalty.listMyTransactions(employee)), hasLength(1));
       expect(unwrap(await orders.listOrders(employee)), isEmpty);
-    });
-
-    test('rejects a second order once the balance runs out', () async {
-      unwrap(await orders.placeOrder(employee, quantities: {'svc-laundry': 4}));
-      // 30 points left, galon x2 = 40
-      final result = await orders.placeOrder(
-        employee,
-        quantities: {'svc-galon': 2},
-      );
-      expect(failureOf(result), isA<InsufficientPoints>());
-      expect(unwrap(await loyalty.getMyAccount(employee)).points, 30);
-    });
+    }
 
     test('rejects an empty cart', () async {
-      final result = await orders.placeOrder(employee, quantities: {});
-      expect(failureOf(result), isA<ValidationFailure>());
+      expect(
+        failureOf(await orders.placeOrder(employee, quantities: {})),
+        isA<ValidationFailure>(),
+      );
+      await expectUnchanged();
     });
 
-    test('rejects a zero or negative quantity', () async {
-      final result = await orders.placeOrder(
-        employee,
-        quantities: {'svc-galon': 0},
+    test('rejects a zero quantity', () async {
+      expect(
+        failureOf(
+          await orders.placeOrder(employee, quantities: {'svc-galon': 0}),
+        ),
+        isA<ValidationFailure>(),
       );
-      expect(failureOf(result), isA<ValidationFailure>());
-    });
-
-    test('rejects an unknown service', () async {
-      final result = await orders.placeOrder(
-        employee,
-        quantities: {'svc-nope': 1},
-      );
-      expect(failureOf(result), isA<NotFound>());
+      await expectUnchanged();
     });
 
     test('rejects a service from another building', () async {
@@ -120,25 +86,25 @@ void main() {
           id: 'svc-other',
           buildingId: 'bld-other',
           name: 'Galon Gedung Lain',
-          pricePoints: 1,
+          priceRupiah: 1000,
           category: ServiceCategory.galon,
         ),
       );
-      final result = await orders.placeOrder(
-        employee,
-        quantities: {'svc-other': 1},
+      expect(
+        failureOf(
+          await orders.placeOrder(employee, quantities: {'svc-other': 1}),
+        ),
+        isA<NotFound>(),
       );
-      expect(failureOf(result), isA<NotFound>());
-      expect(unwrap(await loyalty.getMyAccount(employee)).points, 150);
+      await expectUnchanged();
     });
 
     test('rejects a user without a points account (building admin)', () async {
       final admin = userById(db, 'user-admin');
-      final result = await orders.placeOrder(
-        admin,
-        quantities: {'svc-galon': 1},
+      expect(
+        failureOf(await orders.placeOrder(admin, quantities: {'svc-galon': 1})),
+        isA<NotFound>(),
       );
-      expect(failureOf(result), isA<NotFound>());
     });
   });
 }

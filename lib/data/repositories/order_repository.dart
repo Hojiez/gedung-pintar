@@ -3,11 +3,10 @@ import '../../models/app_user.dart';
 import '../../models/order.dart';
 
 abstract interface class OrderRepository {
-  /// Buys services with points.
+  /// Buys services, paid in Rupiah (payment is simulated in Phase 1).
   ///
   /// [quantities] maps a ServiceItem id to how many to buy.
-  /// Checks the balance, deducts the points, records a loyalty transaction,
-  /// and creates a pending order. If anything fails, nothing is changed.
+  /// Adds the earned loyalty points (see LoyaltyRules) and records them.
   Future<Result<Order>> placeOrder(
     AppUser requester, {
     required Map<String, int> quantities,

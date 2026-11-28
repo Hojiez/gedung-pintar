@@ -24,7 +24,7 @@ class CartBar extends StatelessWidget {
       button: true,
       label:
           '$count ${AppStrings.items}, '
-          '${Formatters.points(total)} ${AppStrings.pointsUnit}. '
+          '${Formatters.rupiah(total)}. '
           '${AppStrings.viewCart}',
       onTap: onOpen,
       excludeSemantics: true,
@@ -42,7 +42,7 @@ class CartBar extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    '$count ${AppStrings.items} · ${Formatters.points(total)} ${AppStrings.pointsUnit}',
+                    '$count ${AppStrings.items} · ${Formatters.rupiah(total)}',
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,

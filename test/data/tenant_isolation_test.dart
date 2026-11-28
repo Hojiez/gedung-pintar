@@ -31,6 +31,7 @@ void addOtherBuilding(MockDatabase db) {
       companyId: null,
       role: UserRole.adminGedung,
       name: 'Admin Gedung Lain',
+      email: 'admin@gedung-lain.test',
     ),
   );
   db.services.add(
@@ -38,7 +39,7 @@ void addOtherBuilding(MockDatabase db) {
       id: 'svc-x',
       buildingId: 'bld-2',
       name: 'Layanan Gedung Lain',
-      pricePoints: 1,
+      priceRupiah: 1000,
       category: ServiceCategory.market,
     ),
   );

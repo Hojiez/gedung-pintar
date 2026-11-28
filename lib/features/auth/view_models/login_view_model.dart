@@ -69,6 +69,22 @@ class LoginViewModel extends ChangeNotifier {
     _notify();
   }
 
+  bool isEmailSigningIn = false;
+
+  Future<void> signInWithEmail(String email, String password) async {
+    if (isEmailSigningIn) return;
+    isEmailSigningIn = true;
+    signInError = null;
+    _notify();
+    final result = await _session.signInWithEmail(
+      email: email,
+      password: password,
+    );
+    if (result case Err(:final failure)) signInError = failure;
+    isEmailSigningIn = false;
+    _notify();
+  }
+
   Future<String?> _companyNameOf(AppUser user) async {
     if (user.companyId == null) return null;
     return switch (await _companies.getMyCompany(user)) {

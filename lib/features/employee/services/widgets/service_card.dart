@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/format/formatters.dart';
+import '../../../../core/loyalty/loyalty_rules.dart';
 import '../../../../core/widgets/points_label.dart';
 import '../../../../models/service_item.dart';
 import '../../../../core/widgets/category_badge.dart';
@@ -47,7 +49,17 @@ class ServiceCard extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
-            PointsLabel(points: item.pricePoints),
+            Text(
+              Formatters.rupiah(item.priceRupiah),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            PointsLabel(
+              points: LoyaltyRules.pointsForPurchase(item.priceRupiah),
+              prefix: '+',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const Spacer(),
             QuantityStepper(
               quantity: quantity,

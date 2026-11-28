@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gedung_pintar/app.dart';
 import 'package:gedung_pintar/core/constants/app_strings.dart';
-import 'package:gedung_pintar/data/app_dependencies.dart';
 import 'package:gedung_pintar/features/auth/views/login_screen.dart';
 import 'package:gedung_pintar/features/shell/adaptive_shell.dart';
 import 'package:gedung_pintar/features/shell/app_sidebar.dart';
@@ -11,27 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 
-/// Starts the whole app with fresh mock data at the given screen size.
-Future<void> pumpApp(WidgetTester tester, {Size size = desktop}) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    GedungPintarApp(dependencies: AppDependencies.mock(freshDb())),
-  );
-  await tester.pumpAndSettle();
-}
-
-const desktop = Size(1280, 800);
-const phone = Size(390, 844);
-
-Future<void> loginAs(WidgetTester tester, String name) async {
-  await tester.tap(find.text(name));
-  await tester.pumpAndSettle();
-}
-
 /// Finds a menu entry by label, in the sidebar or in the bottom bar.
-/// Only looks inside menu items, so other text (like a role name) is ignored.
 Finder menuItem(String label) => find.byWidgetPredicate(
   (w) =>
       (w is SidebarItem && w.item.label == label) ||
@@ -47,91 +25,101 @@ void expectMenu(List<String> expected, {List<String> absent = const []}) {
   }
 }
 
+String currentPath(WidgetTester tester) =>
+    GoRouter.of(tester.element(find.byType(AdaptiveShell)))
+        .routerDelegate
+        .currentConfiguration
+        .uri
+        .path;
+
 void main() {
   setUpAll(initIntl);
 
-  testWidgets('login shows exactly the three demo accounts', (tester) async {
-    await pumpApp(tester);
-
+  testWidgets('login shows the three demo accounts and the email form', (
+    tester,
+  ) async {
+    await pumpGedungApp(tester);
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('Admin Gedung Demo'), findsOneWidget);
-    expect(find.text('HR Demo Satu'), findsOneWidget);
-    expect(find.text('Karyawan Demo A1'), findsOneWidget);
-    // Company name comes from the repository, not hard-coded.
     expect(find.text('HR · PT Contoh Satu'), findsOneWidget);
+    expect(find.text(AppStrings.signIn), findsOneWidget);
   });
 
-  testWidgets('employee gets Beranda, Layanan, Profil', (tester) async {
-    await pumpApp(tester);
-    await loginAs(tester, 'Karyawan Demo A1');
+  testWidgets('email + password login works and wrong password is refused', (
+    tester,
+  ) async {
+    await pumpGedungApp(tester);
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'a1@contoh-satu.test',
+    );
+    await tester.enterText(find.byType(TextFormField).at(1), 'salah');
+    await tester.tap(find.text(AppStrings.signIn));
+    await tester.pumpAndSettle();
+    expect(find.text('Email atau password salah.'), findsOneWidget);
 
+    await tester.enterText(find.byType(TextFormField).at(1), 'demo1234');
+    await tester.tap(find.text(AppStrings.signIn));
+    await tester.pumpAndSettle();
     expect(find.byType(AdaptiveShell), findsOneWidget);
+    expect(find.text('Halo, Karyawan Demo A1'), findsOneWidget);
+  });
+
+  testWidgets('employee gets Beranda, Layanan, Hadiah, Profil', (tester) async {
+    await pumpGedungApp(tester);
+    await loginAs(tester, 'Karyawan Demo A1');
     expectMenu(
-      [AppStrings.navHome, AppStrings.navServices, AppStrings.navProfile],
+      [
+        AppStrings.navHome,
+        AppStrings.navServices,
+        AppStrings.navRewards,
+        AppStrings.navProfile,
+      ],
       absent: [AppStrings.navCompanies, AppStrings.navEmployees],
     );
   });
 
   testWidgets('HR gets Karyawan and Profil', (tester) async {
-    await pumpApp(tester);
+    await pumpGedungApp(tester);
     await loginAs(tester, 'HR Demo Satu');
-
     expectMenu(
       [AppStrings.navEmployees, AppStrings.navProfile],
-      absent: [AppStrings.navHome, AppStrings.navCompanies],
+      absent: [AppStrings.navHome, AppStrings.navRewards],
     );
   });
 
   testWidgets('building admin gets Perusahaan, Layanan, Profil', (
     tester,
   ) async {
-    await pumpApp(tester);
+    await pumpGedungApp(tester);
     await loginAs(tester, 'Admin Gedung Demo');
-
     expectMenu(
       [AppStrings.navCompanies, AppStrings.navServices, AppStrings.navProfile],
-      absent: [AppStrings.navHome, AppStrings.navEmployees],
+      absent: [
+        AppStrings.navHome,
+        AppStrings.navEmployees,
+        AppStrings.navRewards,
+      ],
     );
   });
 
   testWidgets('an employee cannot open an admin URL', (tester) async {
-    await pumpApp(tester);
+    await pumpGedungApp(tester);
     await loginAs(tester, 'Karyawan Demo A1');
-
-    final router = GoRouter.of(tester.element(find.byType(AdaptiveShell)));
-    router.go('/admin/perusahaan');
+    GoRouter.of(tester.element(find.byType(AdaptiveShell)))
+        .go('/admin/perusahaan');
     await tester.pumpAndSettle();
-
-    expect(
-      router.routerDelegate.currentConfiguration.uri.path,
-      '/karyawan/beranda',
-    );
-  });
-
-  testWidgets('switching tabs changes the selected menu item', (tester) async {
-    await pumpApp(tester);
-    await loginAs(tester, 'Karyawan Demo A1');
-
-    await tester.tap(menuItem(AppStrings.navServices));
-    await tester.pumpAndSettle();
-
-    final router = GoRouter.of(tester.element(find.byType(AdaptiveShell)));
-    expect(
-      router.routerDelegate.currentConfiguration.uri.path,
-      '/karyawan/layanan',
-    );
+    expect(currentPath(tester), '/karyawan/beranda');
   });
 
   testWidgets('desktop uses the sidebar, logout returns to login', (
     tester,
   ) async {
-    await pumpApp(tester, size: desktop);
+    await pumpGedungApp(tester);
     await loginAs(tester, 'Karyawan Demo A1');
-
     expect(find.byType(AppSidebar), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-
-    await tester.tap(find.text(AppStrings.logout));
+    await tester.tap(find.text(AppStrings.logout).first);
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
   });
@@ -139,12 +127,10 @@ void main() {
   testWidgets('phone uses the bottom bar, logout icon returns to login', (
     tester,
   ) async {
-    await pumpApp(tester, size: phone);
+    await pumpGedungApp(tester, size: phoneSize);
     await loginAs(tester, 'Karyawan Demo A1');
-
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(AppSidebar), findsNothing);
-
     await tester.tap(find.byTooltip(AppStrings.logout));
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);

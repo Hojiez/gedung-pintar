@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants/app_strings.dart';
+import 'core/platform/file_service.dart';
 import 'core/router/app_router.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
@@ -14,6 +15,7 @@ import 'data/repositories/company_repository.dart';
 import 'data/repositories/employee_repository.dart';
 import 'data/repositories/loyalty_repository.dart';
 import 'data/repositories/order_repository.dart';
+import 'data/repositories/reward_repository.dart';
 import 'data/repositories/service_repository.dart';
 
 /// The root widget.
@@ -21,9 +23,16 @@ import 'data/repositories/service_repository.dart';
 /// Makes every repository and the session available to the whole widget tree
 /// through `provider`, then starts the router.
 class GedungPintarApp extends StatefulWidget {
-  const GedungPintarApp({super.key, required this.dependencies});
+  const GedungPintarApp({
+    super.key,
+    required this.dependencies,
+    required this.fileService,
+  });
 
   final AppDependencies dependencies;
+
+  /// Platform file access (web download/upload). Tests pass a fake.
+  final FileService fileService;
 
   @override
   State<GedungPintarApp> createState() => _GedungPintarAppState();
@@ -55,6 +64,8 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
         Provider<ServiceRepository>.value(value: deps.services),
         Provider<OrderRepository>.value(value: deps.orders),
         Provider<AttendanceRepository>.value(value: deps.attendance),
+        Provider<RewardRepository>.value(value: deps.rewards),
+        Provider<FileService>.value(value: widget.fileService),
         ChangeNotifierProvider.value(value: _session),
       ],
       child: MaterialApp.router(

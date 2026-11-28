@@ -24,6 +24,7 @@ abstract final class AppRoutes {
 
   static const employeeHome = '/karyawan/beranda';
   static const employeeServices = '/karyawan/layanan';
+  static const employeeRewards = '/karyawan/hadiah';
   static const employeeProfile = '/karyawan/profil';
 
   static const hrEmployees = '/hr/karyawan';
@@ -57,6 +58,12 @@ abstract final class AppRoutes {
         icon: Icons.storefront_outlined,
         selectedIcon: Icons.storefront,
         path: employeeServices,
+      ),
+      NavItem(
+        label: AppStrings.navRewards,
+        icon: Icons.redeem_outlined,
+        selectedIcon: Icons.redeem,
+        path: employeeRewards,
       ),
       NavItem(
         label: AppStrings.navProfile,

@@ -11,6 +11,7 @@ import '../view_models/home_view_model.dart';
 import '../widgets/check_in_card.dart';
 import '../widgets/greeting_header.dart';
 import '../widgets/points_balance_card.dart';
+import '../widgets/streak_card.dart';
 import '../widgets/transaction_tile.dart';
 
 /// Employee home: greeting, points balance, check-in, recent points.
@@ -42,6 +43,10 @@ class HomeScreen extends StatelessWidget {
             GreetingHeader(name: vm.user.name, company: vm.company),
             const SizedBox(height: 20),
             const _TopCards(),
+            if (vm.streak case final streak?) ...[
+              const SizedBox(height: 16),
+              StreakCard(streak: streak),
+            ],
             if (vm.checkInError case final error?) ...[
               const SizedBox(height: 12),
               ErrorView(message: error.message),

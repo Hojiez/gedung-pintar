@@ -26,4 +26,20 @@ class MockAuthRepository implements AuthRepository {
         ? const Result.err(NotFound('Akun tidak ditemukan.'))
         : Result.ok(user);
   }
+
+  @override
+  Future<Result<AppUser>> signInWithEmail({
+    required String email,
+    required String password,
+  }) async {
+    await _db.simulateLatency();
+    final key = email.trim().toLowerCase();
+    final user = _db.users.where((u) => u.email == key).firstOrNull;
+    // Same message for a wrong email and a wrong password, so the login
+    // form does not reveal which emails exist.
+    if (user == null || _db.passwords[key] != password) {
+      return const Result.err(ValidationFailure('Email atau password salah.'));
+    }
+    return Result.ok(user);
+  }
 }

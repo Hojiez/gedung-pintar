@@ -5,8 +5,9 @@ import '../../../data/repositories/company_repository.dart';
 import '../../../data/repositories/employee_repository.dart';
 import '../../../models/app_user.dart';
 import '../../../models/company.dart';
+import '../../../models/employee_draft.dart';
 
-/// HR's employee list and the "add employee" action.
+/// HR's employee list, adding one employee, and importing many from CSV.
 /// Every call passes [user], so the repository only returns and creates
 /// employees in HR's own company.
 class EmployeeListViewModel extends ChangeNotifier {
@@ -46,11 +47,18 @@ class EmployeeListViewModel extends ChangeNotifier {
     _notify();
   }
 
-  /// Saves a new employee and refreshes the list.
-  Future<Result<AppUser>> addEmployee(String name) async {
+  Future<Result<NewEmployeeAccount>> addEmployee(EmployeeDraft draft) =>
+      _save(() => _employees.addEmployee(user, draft));
+
+  Future<Result<List<NewEmployeeAccount>>> importEmployees(
+    List<EmployeeDraft> drafts,
+  ) => _save(() => _employees.importEmployees(user, drafts));
+
+  /// Runs a save, then refreshes the list if it worked.
+  Future<Result<T>> _save<T>(Future<Result<T>> Function() action) async {
     isSaving = true;
     _notify();
-    final result = await _employees.addEmployee(user, name: name);
+    final result = await action();
     if (result is Ok) {
       if (await _employees.listMyCompanyEmployees(user) case Ok(:final value)) {
         employees = value;

@@ -7,6 +7,7 @@ import '../../features/admin/views/company_list_screen.dart';
 import '../../features/auth/view_models/login_view_model.dart';
 import '../../features/auth/views/login_screen.dart';
 import '../../features/employee/home/views/home_screen.dart';
+import '../../features/employee/rewards/views/rewards_screen.dart';
 import '../../features/employee/services/views/services_screen.dart';
 import '../../features/hr/views/employee_list_screen.dart';
 import '../../features/profile/views/profile_screen.dart';
@@ -76,6 +77,7 @@ StatefulShellRoute _roleShell(UserRole role) {
 Widget _pageFor(NavItem item) => switch (item.path) {
   AppRoutes.employeeHome => HomeScreen.create(),
   AppRoutes.employeeServices => ServicesScreen.create(),
+  AppRoutes.employeeRewards => RewardsScreen.create(),
   AppRoutes.hrEmployees => EmployeeListScreen.create(),
   AppRoutes.adminCompanies => CompanyListScreen.create(),
   AppRoutes.adminServices => BuildingServicesScreen.create(),

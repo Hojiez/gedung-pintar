@@ -41,7 +41,20 @@ class OrderCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
-                  PointsLabel(points: order.totalPoints),
+                  Row(
+                    children: [
+                      Text(
+                        Formatters.rupiah(order.totalRupiah),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(width: 12),
+                      PointsLabel(
+                        points: order.pointsEarned,
+                        prefix: '+',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

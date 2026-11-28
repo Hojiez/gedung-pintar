@@ -6,6 +6,7 @@ import 'mock/mock_database.dart';
 import 'mock/mock_employee_repository.dart';
 import 'mock/mock_loyalty_repository.dart';
 import 'mock/mock_order_repository.dart';
+import 'mock/mock_reward_repository.dart';
 import 'mock/mock_service_repository.dart';
 import 'repositories/attendance_repository.dart';
 import 'repositories/auth_repository.dart';
@@ -14,6 +15,7 @@ import 'repositories/company_repository.dart';
 import 'repositories/employee_repository.dart';
 import 'repositories/loyalty_repository.dart';
 import 'repositories/order_repository.dart';
+import 'repositories/reward_repository.dart';
 import 'repositories/service_repository.dart';
 
 /// Every repository the app uses, typed by its interface.
@@ -31,6 +33,7 @@ class AppDependencies {
     required this.services,
     required this.orders,
     required this.attendance,
+    required this.rewards,
   });
 
   factory AppDependencies.mock(MockDatabase db) => AppDependencies(
@@ -42,6 +45,7 @@ class AppDependencies {
     services: MockServiceRepository(db),
     orders: MockOrderRepository(db),
     attendance: MockAttendanceRepository(db),
+    rewards: MockRewardRepository(db),
   );
 
   final AuthRepository auth;
@@ -52,4 +56,5 @@ class AppDependencies {
   final ServiceRepository services;
   final OrderRepository orders;
   final AttendanceRepository attendance;
+  final RewardRepository rewards;
 }

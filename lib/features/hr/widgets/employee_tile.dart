@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/role_labels.dart';
 import '../../../core/widgets/role_avatar.dart';
 import '../../../models/app_user.dart';
 
@@ -18,7 +17,7 @@ class EmployeeTile extends StatelessWidget {
         employee.name,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      subtitle: Text('${employee.role.label} · ${employee.id}'),
+      subtitle: Text([employee.email, ?employee.employeeNumber].join(' · ')),
     );
   }
 }

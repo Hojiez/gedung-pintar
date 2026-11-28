@@ -11,12 +11,16 @@ class PointsLabel extends StatelessWidget {
     this.style,
     this.color,
     this.showUnit = true,
+    this.prefix = '',
   });
 
   final int points;
   final TextStyle? style;
   final Color? color;
   final bool showUnit;
+
+  /// Put before the number, e.g. '+' for points to be earned.
+  final String prefix;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +30,7 @@ class PointsLabel extends StatelessWidget {
       color: effectiveColor,
       fontWeight: FontWeight.w700,
     );
-    final text = Formatters.points(points);
+    final text = '$prefix${Formatters.points(points)}';
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

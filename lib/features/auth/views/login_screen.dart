@@ -8,6 +8,7 @@ import '../../../core/widgets/error_view.dart';
 import '../view_models/login_view_model.dart';
 import '../widgets/brand_panel.dart';
 import '../widgets/demo_account_card.dart';
+import '../widgets/email_login_form.dart';
 
 /// Pick a demo account to log in.
 /// Wide screens: brand panel + account list. Narrow: account list only.
@@ -111,8 +112,30 @@ class _AccountPicker extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            const Expanded(child: Divider()),
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  AppStrings.orEmailLogin,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              ),
+            ),
+            const Expanded(child: Divider()),
+          ],
+        ),
+        const SizedBox(height: 16),
+        EmailLoginForm(
+          isBusy: vm.isEmailSigningIn,
+          onSubmit: vm.signInWithEmail,
+        ),
         if (vm.signInError case final error?) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
           ErrorView(message: error.message),
         ],
       ],

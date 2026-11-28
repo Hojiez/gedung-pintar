@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/format/formatters.dart';
+import '../../../core/loyalty/loyalty_rules.dart';
 import '../../../core/widgets/category_badge.dart';
 import '../../../core/widgets/points_label.dart';
 import '../../../models/service_item.dart';
@@ -24,7 +26,21 @@ class ServiceTile extends StatelessWidget {
           child: CategoryBadge(category: service.category),
         ),
       ),
-      trailing: PointsLabel(points: service.pricePoints),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            Formatters.rupiah(service.priceRupiah),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          PointsLabel(
+            points: LoyaltyRules.pointsForPurchase(service.priceRupiah),
+            prefix: '+',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
     );
   }
 }

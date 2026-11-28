@@ -13,6 +13,8 @@ class AppUser {
     required this.companyId,
     required this.role,
     required this.name,
+    required this.email,
+    this.employeeNumber,
   });
 
   final String id;
@@ -20,4 +22,10 @@ class AppUser {
   final String? companyId;
   final UserRole role;
   final String name;
+
+  /// Login name. Unique across the whole app.
+  final String email;
+
+  /// The company's own staff number, e.g. "EMP-001". Null for the admin.
+  final String? employeeNumber;
 }

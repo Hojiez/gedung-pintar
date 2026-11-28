@@ -7,6 +7,8 @@ import '../../models/company.dart';
 import '../../models/loyalty_account.dart';
 import '../../models/loyalty_transaction.dart';
 import '../../models/order.dart';
+import '../../models/reward_item.dart';
+import '../../models/reward_redemption.dart';
 import '../../models/service_item.dart';
 
 /// In-memory "tables" shared by all mock repositories.
@@ -32,6 +34,12 @@ class MockDatabase {
   final List<ServiceItem> services = [];
   final List<Order> orders = [];
   final List<AttendanceRecord> attendance = [];
+  final List<RewardItem> rewards = [];
+  final List<RewardRedemption> redemptions = [];
+
+  /// Email (lower case) -> password. Plain text is only acceptable in this
+  /// mock; Supabase Auth stores hashed passwords on the server.
+  final Map<String, String> passwords = {};
 
   int _sequence = 0;
 

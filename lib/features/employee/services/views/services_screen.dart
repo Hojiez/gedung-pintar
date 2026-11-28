@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/service_labels.dart';
+import '../../../../core/format/formatters.dart';
 import '../../../../core/result.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/widgets/async_body.dart';
@@ -26,7 +27,6 @@ class ServicesScreen extends StatelessWidget {
       user: context.read<SessionController>().currentUser!,
       services: context.read(),
       orders: context.read(),
-      loyalty: context.read(),
     )..load(),
     child: const ServicesScreen(),
   );
@@ -79,7 +79,12 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
       children: [
         const Text(AppStrings.confirmOrderBody),
         const SizedBox(height: 12),
-        PointsLabel(points: vm.cartTotal),
+        Text(
+          Formatters.rupiah(vm.cartTotal),
+          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+        ),
+        const SizedBox(height: 4),
+        PointsLabel(points: vm.pointsToEarn, prefix: '+'),
       ],
     ),
   );

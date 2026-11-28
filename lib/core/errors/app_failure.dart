@@ -33,3 +33,20 @@ final class NotFound extends AppFailure {
 final class ValidationFailure extends AppFailure {
   const ValidationFailure(super.message);
 }
+
+/// One invalid row in an imported file. [row] is the line number in the
+/// file, so HR can find it in Excel (the header is line 1).
+class RowError {
+  const RowError({required this.row, required this.message});
+
+  final int row;
+  final String message;
+}
+
+/// An import was rejected. Nothing was saved.
+final class ImportFailure extends AppFailure {
+  const ImportFailure(this.errors)
+    : super('Ada data yang salah. Tidak ada yang disimpan.');
+
+  final List<RowError> errors;
+}

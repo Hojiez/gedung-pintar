@@ -1,3 +1,4 @@
+import '../../core/loyalty/loyalty_rules.dart';
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/loyalty_transaction.dart';
@@ -38,7 +39,7 @@ class MockOrderRepository implements OrderRepository {
         OrderLine(
           serviceItemId: item.id,
           name: item.name,
-          pricePoints: item.pricePoints,
+          priceRupiah: item.priceRupiah,
           quantity: quantity,
         ),
       );
@@ -49,38 +50,35 @@ class MockOrderRepository implements OrderRepository {
       return const Result.err(NotFound('Akun poin tidak ditemukan.'));
     }
 
+    // 2. Save the order and add the earned points together.
+    // With Supabase this becomes one database function (RPC), run after
+    // the payment is confirmed.
     final total = lines.fold(0, (sum, line) => sum + line.subtotal);
-    if (account.points < total) {
-      return Result.err(
-        InsufficientPoints(required: total, available: account.points),
-      );
-    }
-
-    // 2. All checks passed: apply the changes together.
-    // With Supabase this block becomes one database function (RPC), so the
-    // deduction and the order are saved atomically on the server.
+    final points = LoyaltyRules.pointsForPurchase(total);
     final now = _db.now();
-    final orderId = _db.nextId('order');
-    _db.loyaltyAccounts[requester.id] = account.copyWith(
-      points: account.points - total,
-    );
-    _db.loyaltyTransactions.add(
-      LoyaltyTransaction(
-        userId: requester.id,
-        amount: -total,
-        reason: 'Pesanan $orderId',
-        createdAt: now,
-      ),
-    );
     final order = Order(
-      id: orderId,
+      id: _db.nextId('order'),
       userId: requester.id,
       buildingId: requester.buildingId,
       items: List.unmodifiable(lines),
       status: OrderStatus.pending,
       createdAt: now,
+      pointsEarned: points,
     );
     _db.orders.add(order);
+    if (points > 0) {
+      _db.loyaltyAccounts[requester.id] = account.copyWith(
+        points: account.points + points,
+      );
+      _db.loyaltyTransactions.add(
+        LoyaltyTransaction(
+          userId: requester.id,
+          amount: points,
+          reason: 'Poin belanja ${order.id}',
+          createdAt: now,
+        ),
+      );
+    }
     _db
       ..markChanged('loyalty')
       ..markChanged('orders');

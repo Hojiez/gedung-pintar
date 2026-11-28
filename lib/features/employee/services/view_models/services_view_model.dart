@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/loyalty/loyalty_rules.dart';
 import '../../../../core/result.dart';
-import '../../../../data/repositories/loyalty_repository.dart';
 import '../../../../data/repositories/order_repository.dart';
 import '../../../../data/repositories/service_repository.dart';
 import '../../../../models/app_user.dart';
@@ -15,29 +15,27 @@ class CartLine {
   final ServiceItem item;
   final int quantity;
 
-  int get subtotal => item.pricePoints * quantity;
+  int get subtotal => item.priceRupiah * quantity;
 }
 
 /// State and actions for the Layanan page: catalog, cart and order history.
+/// Services are paid in Rupiah (simulated) and earn loyalty points.
 class ServicesViewModel extends ChangeNotifier {
   ServicesViewModel({
     required this.user,
     required this._services,
     required this._orders,
-    required this._loyalty,
   });
 
   final AppUser user;
   final ServiceRepository _services;
   final OrderRepository _orders;
-  final LoyaltyRepository _loyalty;
   bool _disposed = false;
 
   bool isLoading = false;
   AppFailure? loadError;
 
   List<ServiceItem> _catalog = const [];
-  int balance = 0;
   List<Order> orders = const [];
 
   /// Null means "Semua" (all categories).
@@ -91,9 +89,10 @@ class ServicesViewModel extends ChangeNotifier {
   int get cartCount => _cart.values.fold(0, (sum, q) => sum + q);
   int get cartTotal => cartLines.fold(0, (sum, line) => sum + line.subtotal);
   bool get isCartEmpty => _cart.isEmpty;
-  bool get canAfford => cartTotal <= balance;
-  int get balanceAfter => balance - cartTotal;
-  bool get canPlaceOrder => !isCartEmpty && canAfford && !isPlacingOrder;
+
+  /// Points this cart will earn. The repository decides the final number.
+  int get pointsToEarn => LoyaltyRules.pointsForPurchase(cartTotal);
+  bool get canPlaceOrder => !isCartEmpty && !isPlacingOrder;
 
   // ---------- loading and ordering ----------
 
@@ -101,9 +100,9 @@ class ServicesViewModel extends ChangeNotifier {
     isLoading = true;
     loadError = null;
     _notify();
-    final (catalog, _) = await (
+    final (catalog, history) = await (
       _services.listServicesInMyBuilding(user),
-      _refreshBalanceAndOrders(),
+      _orders.listOrders(user),
     ).wait;
     switch (catalog) {
       case Ok(:final value):
@@ -111,31 +110,23 @@ class ServicesViewModel extends ChangeNotifier {
       case Err(:final failure):
         loadError = failure;
     }
+    if (history case Ok(:final value)) orders = value;
     isLoading = false;
     _notify();
   }
 
-  /// Places the cart as one order. The view shows the result to the user.
-  /// The repository checks the balance again, so the rule is enforced even
-  /// if this screen's balance is out of date.
+  /// Pays for the cart (simulated) as one order. The view shows the result.
   Future<Result<Order>> placeOrder() async {
     isPlacingOrder = true;
     _notify();
     final result = await _orders.placeOrder(user, quantities: Map.of(_cart));
-    if (result is Ok) _cart.clear();
-    await _refreshBalanceAndOrders();
+    if (result is Ok) {
+      _cart.clear();
+      if (await _orders.listOrders(user) case Ok(:final value)) orders = value;
+    }
     isPlacingOrder = false;
     _notify();
     return result;
-  }
-
-  Future<void> _refreshBalanceAndOrders() async {
-    final (account, history) = await (
-      _loyalty.getMyAccount(user),
-      _orders.listOrders(user),
-    ).wait;
-    if (account case Ok(:final value)) balance = value.points;
-    if (history case Ok(:final value)) orders = value;
   }
 
   void _notify() {

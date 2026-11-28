@@ -14,6 +14,9 @@ abstract final class Formatters {
   static String signedPoints(int value) =>
       '${value >= 0 ? '+' : '−'}${points(value.abs())}';
 
+  /// 20000 -> "Rp20.000"
+  static String rupiah(int value) => 'Rp${_number.format(value)}';
+
   /// "28 Nov 2026, 08:12"
   static String dateTime(DateTime value) => _dateTime.format(value);
 

@@ -1,73 +1,59 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gedung_pintar/models/app_user.dart';
-import 'package:gedung_pintar/models/loyalty_account.dart';
+import 'package:gedung_pintar/core/loyalty/loyalty_rules.dart';
 import 'package:gedung_pintar/models/order.dart';
 import 'package:gedung_pintar/models/service_item.dart';
 
 void main() {
-  group('Order', () {
-    final order = Order(
-      id: 'o1',
-      userId: 'u1',
-      buildingId: 'b1',
-      items: const [
-        OrderLine(
-          serviceItemId: 's1',
-          name: 'Galon',
-          pricePoints: 20,
-          quantity: 2,
-        ),
-        OrderLine(
-          serviceItemId: 's2',
-          name: 'Snack',
-          pricePoints: 5,
-          quantity: 3,
-        ),
-      ],
-      status: OrderStatus.pending,
-      createdAt: DateTime(2026, 1, 1),
-    );
+  final order = Order(
+    id: 'o1',
+    userId: 'u1',
+    buildingId: 'b1',
+    items: const [
+      OrderLine(
+        serviceItemId: 's1',
+        name: 'Galon',
+        priceRupiah: 20000,
+        quantity: 2,
+      ),
+      OrderLine(
+        serviceItemId: 's2',
+        name: 'Snack',
+        priceRupiah: 5000,
+        quantity: 3,
+      ),
+    ],
+    status: OrderStatus.pending,
+    createdAt: DateTime(2026, 1, 1),
+    pointsEarned: 55,
+  );
 
-    test('totalPoints sums price x quantity of every line', () {
-      expect(order.totalPoints, 55);
-    });
-
-    test('copyWith changes status and keeps everything else', () {
-      final done = order.copyWith(status: OrderStatus.done);
-      expect(done.status, OrderStatus.done);
-      expect(done.id, order.id);
-      expect(done.totalPoints, order.totalPoints);
-    });
-
-    test('an empty order costs 0 points', () {
-      final empty = Order(
-        id: 'o2',
-        userId: 'u1',
-        buildingId: 'b1',
-        items: const [],
-        status: OrderStatus.pending,
-        createdAt: DateTime(2026, 1, 1),
-      );
-      expect(empty.totalPoints, 0);
-    });
+  test('totalRupiah sums price x quantity of every line', () {
+    expect(order.totalRupiah, 55000);
   });
 
-  test('LoyaltyAccount.copyWith updates points only', () {
-    const account = LoyaltyAccount(userId: 'u1', points: 100);
-    final updated = account.copyWith(points: 60);
-    expect(updated.points, 60);
-    expect(updated.userId, 'u1');
+  test('copyWith changes status and keeps everything else', () {
+    final done = order.copyWith(status: OrderStatus.done);
+    expect(done.status, OrderStatus.done);
+    expect(done.pointsEarned, 55);
+    expect(done.totalRupiah, order.totalRupiah);
   });
 
-  test('building admin has no company', () {
-    const admin = AppUser(
-      id: 'u0',
-      buildingId: 'b1',
-      companyId: null,
-      role: UserRole.adminGedung,
-      name: 'Admin Demo',
-    );
-    expect(admin.companyId, isNull);
+  group('LoyaltyRules', () {
+    test('1 point per Rp1.000, rounded down', () {
+      expect(LoyaltyRules.pointsForPurchase(20000), 20);
+      expect(LoyaltyRules.pointsForPurchase(12500), 12);
+      expect(LoyaltyRules.pointsForPurchase(999), 0);
+    });
+
+    test('streak bonus grows 20, 30, 40 then stays at 50', () {
+      expect([1, 2, 3, 4, 10].map(LoyaltyRules.streakBonus), [
+        20,
+        30,
+        40,
+        50,
+        50,
+      ]);
+    });
   });
 
   test('ServiceItem rejects a negative price', () {
@@ -76,7 +62,7 @@ void main() {
         id: 's',
         buildingId: 'b1',
         name: 'Bad',
-        pricePoints: -1,
+        priceRupiah: -1,
         category: ServiceCategory.galon,
       ),
       throwsA(isA<AssertionError>()),

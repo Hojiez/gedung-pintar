@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/loyalty/streak.dart';
 import '../../../../core/result.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../data/repositories/attendance_repository.dart';
@@ -47,6 +48,8 @@ class HomeViewModel extends ChangeNotifier {
   bool isCheckingIn = false;
   AppFailure? checkInError;
 
+  StreakStatus? streak;
+
   bool get hasCheckedInToday => todayCheckIn != null;
 
   Future<void> load() async {
@@ -58,6 +61,7 @@ class HomeViewModel extends ChangeNotifier {
       _loadPoints(notify: false),
       _loadCompany(),
       _loadTodayCheckIn(),
+      _loadStreak(),
     ]);
     isLoading = false;
     _notify();
@@ -71,6 +75,7 @@ class HomeViewModel extends ChangeNotifier {
     switch (await _attendance.checkIn(user)) {
       case Ok(:final value):
         todayCheckIn = value;
+        await _loadStreak(); // the bonus may have been added
       case Err(:final failure):
         checkInError = failure;
     }
@@ -93,6 +98,12 @@ class HomeViewModel extends ChangeNotifier {
       recentTransactions = value.take(recentLimit).toList();
     }
     if (notify) _notify();
+  }
+
+  Future<void> _loadStreak() async {
+    if (await _attendance.getMyStreak(user) case Ok(:final value)) {
+      streak = value;
+    }
   }
 
   Future<void> _loadCompany() async {

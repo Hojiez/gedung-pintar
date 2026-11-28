@@ -1,11 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
+import 'package:gedung_pintar/app.dart';
+import 'package:gedung_pintar/core/platform/file_service.dart';
 import 'package:gedung_pintar/core/result.dart';
+import 'package:gedung_pintar/data/app_dependencies.dart';
 import 'package:gedung_pintar/data/mock/mock_database.dart';
 import 'package:gedung_pintar/data/mock/mock_seed.dart';
 import 'package:gedung_pintar/models/app_user.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 
-/// A fresh seeded database for each test, with a fixed clock.
+/// A fresh seeded database for each test, with a fixed clock
+/// (Sunday 1 Feb 2026, 08:00). No attendance history.
 MockDatabase freshDb() =>
     seedDemoData(MockDatabase(clock: () => DateTime(2026, 2, 1, 8)));
 
@@ -26,3 +31,47 @@ AppFailure failureOf<T>(Result<T> result) => switch (result) {
 
 /// Loads Indonesian date names. Call in `setUpAll` for tests that show dates.
 Future<void> initIntl() => initializeDateFormatting('id_ID');
+
+/// Records saved files and returns a prepared file when asked to pick one.
+class FakeFileService implements FileService {
+  final saved = <String, String>{};
+  PickedTextFile? nextPick;
+
+  @override
+  Future<Result<void>> saveTextFile(String fileName, String content) async {
+    saved[fileName] = content;
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<PickedTextFile?>> pickTextFile({
+    required List<String> extensions,
+  }) async => Result.ok(nextPick);
+}
+
+const desktopSize = Size(1280, 900);
+const phoneSize = Size(390, 844);
+
+/// Starts the whole app with mock data at [size].
+Future<void> pumpGedungApp(
+  WidgetTester tester, {
+  Size size = desktopSize,
+  MockDatabase? db,
+  FileService? files,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    GedungPintarApp(
+      dependencies: AppDependencies.mock(db ?? freshDb()),
+      fileService: files ?? FakeFileService(),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> loginAs(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name));
+  await tester.pumpAndSettle();
+}

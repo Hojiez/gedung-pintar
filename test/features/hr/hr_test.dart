@@ -1,11 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gedung_pintar/app.dart';
 import 'package:gedung_pintar/core/constants/app_strings.dart';
-import 'package:gedung_pintar/core/result.dart';
-import 'package:gedung_pintar/data/app_dependencies.dart';
-import 'package:gedung_pintar/data/mock/mock_company_repository.dart';
-import 'package:gedung_pintar/data/mock/mock_employee_repository.dart';
-import 'package:gedung_pintar/features/hr/view_models/employee_list_view_model.dart';
+import 'package:gedung_pintar/core/platform/file_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers.dart';
@@ -13,70 +8,92 @@ import '../../helpers.dart';
 void main() {
   setUpAll(initIntl);
 
-  group('EmployeeListViewModel', () {
-    test('HR of company A only sees company A, then adds one', () async {
-      final db = freshDb();
-      final vm = EmployeeListViewModel(
-        user: userById(db, 'user-hr-a'),
-        employees: MockEmployeeRepository(db),
-        companies: MockCompanyRepository(db),
-      );
-      await vm.load();
-      expect(vm.company?.name, 'PT Contoh Satu');
-      expect(
-        vm.employees.map((e) => e.id),
-        unorderedEquals(['user-emp-a1', 'user-emp-a2']),
-      );
-
-      final result = await vm.addEmployee('Karyawan Baru');
-      expect(result, isA<Ok<Object>>());
-      expect(vm.employees, hasLength(3));
-      expect(vm.employees.every((e) => e.companyId == 'cmp-a'), isTrue);
-      vm.dispose();
-    });
-
-    test('an empty name is rejected by the repository', () async {
-      final db = freshDb();
-      final vm = EmployeeListViewModel(
-        user: userById(db, 'user-hr-a'),
-        employees: MockEmployeeRepository(db),
-        companies: MockCompanyRepository(db),
-      );
-      await vm.load();
-      expect(failureOf(await vm.addEmployee('  ')), isA<ValidationFailure>());
-      expect(vm.employees, hasLength(2));
-      vm.dispose();
-    });
-  });
-
-  testWidgets('HR adds an employee through the form', (tester) async {
-    tester.view.physicalSize = const Size(1280, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      GedungPintarApp(dependencies: AppDependencies.mock(freshDb())),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('HR Demo Satu'));
-    await tester.pumpAndSettle();
-
+  testWidgets('HR adds one employee and sees the temporary password', (
+    tester,
+  ) async {
+    await pumpGedungApp(tester);
+    await loginAs(tester, 'HR Demo Satu');
     expect(find.text('Karyawan Demo A1'), findsOneWidget);
     expect(find.text('Karyawan Demo B1'), findsNothing); // other company
 
     await tester.tap(find.widgetWithText(FilledButton, AppStrings.addEmployee));
     await tester.pumpAndSettle();
-
-    // Empty submit shows the validation message.
     await tester.tap(find.text(AppStrings.save));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.nameRequired), findsOneWidget);
 
-    await tester.enterText(find.byType(TextFormField), 'Karyawan Demo Baru');
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Karyawan Demo Baru');
+    await tester.enterText(fields.at(1), 'baru@contoh-satu.test');
+    await tester.enterText(fields.at(2), 'EMP-010');
     await tester.tap(find.text(AppStrings.save));
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.employeeAdded), findsOneWidget);
+    expect(find.text(AppStrings.accountsCreatedTitle), findsOneWidget);
+    await tester.tap(find.text(AppStrings.close));
+    await tester.pumpAndSettle();
     expect(find.text('Karyawan Demo Baru'), findsOneWidget);
     expect(find.text('3 ${AppStrings.employeeCount}'), findsOneWidget);
+  });
+
+  testWidgets('HR downloads the template and imports a CSV', (tester) async {
+    final files = FakeFileService();
+    await pumpGedungApp(tester, files: files);
+    await loginAs(tester, 'HR Demo Satu');
+
+    await tester.tap(find.text(AppStrings.downloadTemplate));
+    await tester.pumpAndSettle();
+    expect(
+      files.saved['template_karyawan.csv'],
+      'nama,email,nomor_karyawan\r\n',
+    );
+
+    files.nextPick = const PickedTextFile(
+      name: 'karyawan.csv',
+      content:
+          'nama;email;nomor_karyawan\nImpor Satu;i1@x.test;EMP-31\n'
+          'Impor Dua;i2@x.test;EMP-32\n',
+    );
+    await tester.tap(find.text(AppStrings.uploadCsv));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('2 ${AppStrings.importConfirmBody}'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text(AppStrings.importAction));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.accountsCreatedTitle), findsOneWidget);
+    await tester.tap(find.text(AppStrings.downloadPasswords));
+    await tester.pumpAndSettle();
+    expect(
+      files.saved['password_karyawan.csv'],
+      contains('Impor Satu,i1@x.test,EMP-31,'),
+    );
+    await tester.tap(find.text(AppStrings.close));
+    await tester.pumpAndSettle();
+    expect(find.text('4 ${AppStrings.employeeCount}'), findsOneWidget);
+  });
+
+  testWidgets('an import with bad rows saves nothing and lists the rows', (
+    tester,
+  ) async {
+    final files = FakeFileService()
+      ..nextPick = const PickedTextFile(
+        name: 'salah.csv',
+        content: 'nama,email,nomor_karyawan\nOk,ok@x.test,EMP-41\n,tanpa-nama@x.test,EMP-42\n',
+      );
+    await pumpGedungApp(tester, files: files);
+    await loginAs(tester, 'HR Demo Satu');
+    await tester.tap(find.text(AppStrings.uploadCsv));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.importAction));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.importErrorsTitle), findsOneWidget);
+    expect(find.text('${AppStrings.row} 3: Nama wajib diisi.'), findsOneWidget);
+    await tester.tap(find.text(AppStrings.close));
+    await tester.pumpAndSettle();
+    expect(find.text('2 ${AppStrings.employeeCount}'), findsOneWidget);
   });
 }

@@ -7,19 +7,19 @@ class OrderLine {
   const OrderLine({
     required this.serviceItemId,
     required this.name,
-    required this.pricePoints,
+    required this.priceRupiah,
     required this.quantity,
   }) : assert(quantity > 0, 'Quantity must be positive');
 
   final String serviceItemId;
   final String name;
-  final int pricePoints;
+  final int priceRupiah;
   final int quantity;
 
-  int get subtotal => pricePoints * quantity;
+  int get subtotal => priceRupiah * quantity;
 }
 
-/// A purchase made by a user with points.
+/// A purchase of building services, paid in Rupiah.
 class Order {
   const Order({
     required this.id,
@@ -28,6 +28,7 @@ class Order {
     required this.items,
     required this.status,
     required this.createdAt,
+    required this.pointsEarned,
   });
 
   final String id;
@@ -37,8 +38,11 @@ class Order {
   final OrderStatus status;
   final DateTime createdAt;
 
-  /// Total cost of the whole order in points.
-  int get totalPoints => items.fold(0, (sum, line) => sum + line.subtotal);
+  /// Loyalty points given for this purchase.
+  final int pointsEarned;
+
+  /// Total price of the whole order in Rupiah.
+  int get totalRupiah => items.fold(0, (sum, line) => sum + line.subtotal);
 
   Order copyWith({OrderStatus? status}) => Order(
     id: id,
@@ -47,5 +51,6 @@ class Order {
     items: items,
     status: status ?? this.status,
     createdAt: createdAt,
+    pointsEarned: pointsEarned,
   );
 }

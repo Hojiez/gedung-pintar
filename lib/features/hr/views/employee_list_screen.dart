@@ -2,16 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_strings.dart';
+import '../../../core/platform/file_service.dart';
 import '../../../core/result.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/widgets/async_body.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../models/employee_draft.dart';
+import '../csv/employee_csv.dart';
 import '../view_models/employee_list_view_model.dart';
 import '../widgets/add_employee_dialog.dart';
+import '../widgets/credentials_dialog.dart';
 import '../widgets/employee_tile.dart';
+import '../widgets/import_dialogs.dart';
 
-/// HR: employees of their own company, and a button to add one.
+/// HR: employees of their own company. Add one with the form, or many
+/// with the CSV template.
 class EmployeeListScreen extends StatelessWidget {
   const EmployeeListScreen({super.key});
 
@@ -23,20 +29,6 @@ class EmployeeListScreen extends StatelessWidget {
     )..load(),
     child: const EmployeeListScreen(),
   );
-
-  Future<void> _add(BuildContext context) async {
-    final vm = context.read<EmployeeListViewModel>();
-    final name = await showAddEmployeeDialog(context);
-    if (name == null || !context.mounted) return;
-    final result = await vm.addEmployee(name);
-    if (!context.mounted) return;
-    final message = switch (result) {
-      Ok() => AppStrings.employeeAdded,
-      Err(:final failure) => failure.message,
-    };
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,31 +43,35 @@ class EmployeeListScreen extends StatelessWidget {
         builder: (context) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
+            Text(
+              vm.company?.name ?? '',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              '${vm.employees.length} ${AppStrings.employeeCount}',
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        vm.company?.name ?? '',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        '${vm.employees.length} ${AppStrings.employeeCount}',
-                        style: TextStyle(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 FilledButton.icon(
-                  onPressed: vm.isSaving ? null : () => _add(context),
+                  onPressed: vm.isSaving ? null : () => _addOne(context),
                   icon: const Icon(Icons.person_add_alt_1),
                   label: const Text(AppStrings.addEmployee),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _downloadTemplate(context),
+                  icon: const Icon(Icons.download),
+                  label: const Text(AppStrings.downloadTemplate),
+                ),
+                OutlinedButton.icon(
+                  onPressed: vm.isSaving ? null : () => _importCsv(context),
+                  icon: const Icon(Icons.upload_file),
+                  label: const Text(AppStrings.uploadCsv),
                 ),
               ],
             ),
@@ -103,4 +99,91 @@ class EmployeeListScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------- actions (kept out of build() to keep the layout readable) ----
+
+void _snack(BuildContext context, String message) =>
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+
+Future<void> _addOne(BuildContext context) async {
+  final vm = context.read<EmployeeListViewModel>();
+  final draft = await showAddEmployeeDialog(context);
+  if (draft == null || !context.mounted) return;
+  switch (await vm.addEmployee(draft)) {
+    case Ok(:final value):
+      if (context.mounted) await _showAccounts(context, [value]);
+    case Err(:final failure):
+      if (context.mounted) _snack(context, failure.message);
+  }
+}
+
+Future<void> _downloadTemplate(BuildContext context) async {
+  final files = context.read<FileService>();
+  final result = await files.saveTextFile(
+    'template_karyawan.csv',
+    EmployeeCsv.template,
+  );
+  if (result case Err(:final failure) when context.mounted) {
+    _snack(context, failure.message);
+  }
+}
+
+Future<void> _importCsv(BuildContext context) async {
+  final vm = context.read<EmployeeListViewModel>();
+  final files = context.read<FileService>();
+
+  final picked = await files.pickTextFile(extensions: ['csv']);
+  if (!context.mounted) return;
+  final PickedTextFile file;
+  switch (picked) {
+    case Ok(value: final value?):
+      file = value;
+    case Ok():
+      return; // cancelled
+    case Err(:final failure):
+      _snack(context, failure.message);
+      return;
+  }
+
+  final List<EmployeeDraft> drafts;
+  switch (EmployeeCsv.parse(file.content)) {
+    case Ok(:final value):
+      drafts = value;
+    case Err(:final failure):
+      _snack(context, failure.message);
+      return;
+  }
+
+  final confirmed = await confirmImport(
+    context,
+    fileName: file.name,
+    drafts: drafts,
+  );
+  if (!confirmed || !context.mounted) return;
+
+  switch (await vm.importEmployees(drafts)) {
+    case Ok(:final value):
+      if (context.mounted) await _showAccounts(context, value);
+    case Err(failure: ImportFailure(:final errors)):
+      if (context.mounted) await showImportErrors(context, errors);
+    case Err(:final failure):
+      if (context.mounted) _snack(context, failure.message);
+  }
+}
+
+Future<void> _showAccounts(
+  BuildContext context,
+  List<NewEmployeeAccount> accounts,
+) {
+  final files = context.read<FileService>();
+  return showCredentialsDialog(
+    context,
+    accounts: accounts,
+    onDownload: () => files.saveTextFile(
+      'password_karyawan.csv',
+      EmployeeCsv.credentials(accounts),
+    ),
+  );
 }
