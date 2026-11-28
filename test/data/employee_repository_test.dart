@@ -3,6 +3,8 @@ import 'package:gedung_pintar/core/result.dart';
 import 'package:gedung_pintar/data/mock/mock_auth_repository.dart';
 import 'package:gedung_pintar/data/mock/mock_database.dart';
 import 'package:gedung_pintar/data/mock/mock_employee_repository.dart';
+import 'package:gedung_pintar/data/mock/mock_loyalty_repository.dart';
+import 'package:gedung_pintar/core/loyalty/loyalty_rules.dart';
 import 'package:gedung_pintar/models/app_user.dart';
 import 'package:gedung_pintar/models/employee_draft.dart';
 
@@ -83,6 +85,26 @@ void main() {
         ),
         isA<PermissionDenied>(),
       );
+    });
+  });
+
+  group('points account for new employees', () {
+    test('added and imported employees get a welcome-bonus account', () async {
+      final loyalty = MockLoyaltyRepository(db);
+      final added = unwrap(
+        await repo.addEmployee(hrA, draft('Baru', 'baru@x.test', 'EMP-10')),
+      );
+      final imported = unwrap(
+        await repo.importEmployees(hrA, [
+          draft('Impor', 'impor@x.test', 'EMP-11'),
+        ]),
+      );
+      for (final user in [added.user, imported.single.user]) {
+        final account = unwrap(await loyalty.getMyAccount(user));
+        expect(account.points, LoyaltyRules.welcomeBonus);
+        final history = unwrap(await loyalty.listMyTransactions(user));
+        expect(history.single.amount, LoyaltyRules.welcomeBonus);
+      }
     });
   });
 

@@ -1,8 +1,11 @@
 import 'dart:math';
 
+import '../../core/loyalty/loyalty_rules.dart';
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/employee_draft.dart';
+import '../../models/loyalty_account.dart';
+import '../../models/loyalty_transaction.dart';
 import '../repositories/employee_repository.dart';
 import 'mock_database.dart';
 
@@ -140,7 +143,23 @@ class MockEmployeeRepository implements EmployeeRepository {
     final password = _generatePassword();
     _db
       ..users.add(user)
-      ..passwords[user.email] = password;
+      ..passwords[user.email] = password
+      // Every new employee gets a points account with the welcome bonus,
+      // same as the seeded users. With Supabase this belongs in the same
+      // database function that creates the user.
+      ..loyaltyAccounts[user.id] = LoyaltyAccount(
+        userId: user.id,
+        points: LoyaltyRules.welcomeBonus,
+      )
+      ..loyaltyTransactions.add(
+        LoyaltyTransaction(
+          userId: user.id,
+          amount: LoyaltyRules.welcomeBonus,
+          reason: 'Bonus selamat datang',
+          createdAt: _db.now(),
+        ),
+      )
+      ..markChanged('loyalty');
     return NewEmployeeAccount(user: user, temporaryPassword: password);
   }
 
