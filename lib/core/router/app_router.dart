@@ -2,10 +2,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/admin/views/building_services_screen.dart';
+import '../../features/admin/views/company_list_screen.dart';
 import '../../features/auth/view_models/login_view_model.dart';
 import '../../features/auth/views/login_screen.dart';
 import '../../features/employee/home/views/home_screen.dart';
 import '../../features/employee/services/views/services_screen.dart';
+import '../../features/hr/views/employee_list_screen.dart';
 import '../../features/profile/views/profile_screen.dart';
 import '../../features/shell/adaptive_shell.dart';
 import '../../models/app_user.dart';
@@ -69,12 +72,16 @@ StatefulShellRoute _roleShell(UserRole role) {
   );
 }
 
-/// The page for each menu item. Remaining placeholders are built in step 6.
+/// The page for each menu item.
 Widget _pageFor(NavItem item) => switch (item.path) {
   AppRoutes.employeeHome => HomeScreen.create(),
   AppRoutes.employeeServices => ServicesScreen.create(),
+  AppRoutes.hrEmployees => EmployeeListScreen.create(),
+  AppRoutes.adminCompanies => CompanyListScreen.create(),
+  AppRoutes.adminServices => BuildingServicesScreen.create(),
   AppRoutes.employeeProfile ||
   AppRoutes.hrProfile ||
   AppRoutes.adminProfile => ProfileScreen.create(),
+  // Fallback for a menu item without a page yet.
   _ => PlaceholderPage(title: item.label),
 };

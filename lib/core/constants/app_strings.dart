@@ -68,4 +68,20 @@ abstract final class AppStrings {
   static const building = 'Gedung';
   static const accountId = 'ID Akun';
   static const role = 'Peran';
+
+  // HR
+  static const employeeCount = 'karyawan';
+  static const addEmployee = 'Tambah karyawan';
+  static const employeeName = 'Nama karyawan';
+  static const employeeNameHint = 'Contoh: Karyawan Demo Baru';
+  static const nameRequired = 'Nama wajib diisi.';
+  static const save = 'Simpan';
+  static const employeeAdded = 'Karyawan berhasil ditambahkan.';
+  static const noEmployees = 'Belum ada karyawan.';
+
+  // Admin
+  static const companyCount = 'perusahaan';
+  static const serviceCount = 'layanan';
+  static const noCompanies = 'Belum ada perusahaan di gedung ini.';
+  static const noBuildingServices = 'Belum ada layanan di gedung ini.';
 }

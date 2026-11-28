@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/constants/service_labels.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../models/service_item.dart';
+import '../constants/service_labels.dart';
+import '../theme/app_colors.dart';
+import '../../models/service_item.dart';
 
 /// Small olive label with the category icon and name.
 class CategoryBadge extends StatelessWidget {

@@ -1,0 +1,30 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/category_badge.dart';
+import '../../../core/widgets/points_label.dart';
+import '../../../models/service_item.dart';
+
+/// One service in the admin's list.
+class ServiceTile extends StatelessWidget {
+  const ServiceTile({super.key, required this.service});
+
+  final ServiceItem service;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(
+        service.name,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: CategoryBadge(category: service.category),
+        ),
+      ),
+      trailing: PointsLabel(points: service.pricePoints),
+    );
+  }
+}

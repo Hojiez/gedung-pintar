@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/points_label.dart';
 import '../../../../models/service_item.dart';
-import 'category_badge.dart';
+import '../../../../core/widgets/category_badge.dart';
 import 'quantity_stepper.dart';
 
 /// One service in the catalog grid.
