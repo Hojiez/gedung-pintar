@@ -51,6 +51,12 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
   late final GoRouter _router = createRouter(_session);
 
   @override
+  void initState() {
+    super.initState();
+    _session.restore();
+  }
+
+  @override
   void dispose() {
     _router.dispose();
     _session.dispose();

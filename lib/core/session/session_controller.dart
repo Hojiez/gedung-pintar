@@ -24,6 +24,18 @@ class SessionController extends ChangeNotifier {
   AppUser? get currentUser => _currentUser;
   bool get isSignedIn => _currentUser != null;
 
+  /// Picks up a login that survived a reload or app restart.
+  Future<void> restore() async {
+    final user = await _auth.restoreSession();
+    if (user == null || _currentUser != null) return;
+    if (!allowedRoles.contains(user.role)) {
+      await _auth.signOut();
+      return;
+    }
+    _currentUser = user;
+    notifyListeners();
+  }
+
   Future<Result<AppUser>> signInAs(String userId) async =>
       _accept(await _auth.signInAs(userId));
 
@@ -37,9 +49,10 @@ class SessionController extends ChangeNotifier {
   }
 
   /// Logs the user in if their role may use this build.
-  Result<AppUser> _accept(Result<AppUser> result) {
+  Future<Result<AppUser>> _accept(Result<AppUser> result) async {
     if (result case Ok(:final value)) {
       if (!allowedRoles.contains(value.role)) {
+        await _auth.signOut();
         return const Result.err(PermissionDenied(AppStrings.webOnlyAccount));
       }
       _currentUser = value;
@@ -48,8 +61,9 @@ class SessionController extends ChangeNotifier {
     return result;
   }
 
-  void signOut() {
+  Future<void> signOut() async {
     _currentUser = null;
     notifyListeners();
+    await _auth.signOut();
   }
 }

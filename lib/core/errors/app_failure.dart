@@ -10,6 +10,14 @@ sealed class AppFailure {
   String toString() => '$runtimeType: $message';
 }
 
+/// The server could not be reached or answered unexpectedly.
+final class ServerFailure extends AppFailure {
+  const ServerFailure([
+    super.message =
+        'Gagal terhubung ke server. Periksa internet lalu coba lagi.',
+  ]);
+}
+
 /// The user tried to spend more points than they have.
 final class InsufficientPoints extends AppFailure {
   const InsufficientPoints({required this.required, required this.available})
