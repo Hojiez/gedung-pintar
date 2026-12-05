@@ -1,4 +1,16 @@
-enum OrderStatus { pending, done }
+enum OrderStatus {
+  /// Created, waiting for the payment to be confirmed. No points yet.
+  awaitingPayment,
+
+  /// Paid, waiting to be handed over.
+  pending,
+
+  /// Handed over.
+  done,
+
+  /// Payment closed, failed or expired. No points.
+  cancelled,
+}
 
 /// One product line inside an order.
 /// The name and price are copied from the ServiceItem at order time, so
@@ -29,6 +41,7 @@ class Order {
     required this.status,
     required this.createdAt,
     required this.pointsEarned,
+    this.paymentRef,
   });
 
   final String id;
@@ -38,13 +51,20 @@ class Order {
   final OrderStatus status;
   final DateTime createdAt;
 
-  /// Loyalty points given for this purchase.
+  /// Loyalty points for this purchase, given once it is paid.
   final int pointsEarned;
+
+  /// The payment gateway's reference (Midtrans order_id), once a payment
+  /// was started. Used to check the payment again later.
+  final String? paymentRef;
+
+  bool get isPaid =>
+      status == OrderStatus.pending || status == OrderStatus.done;
 
   /// Total price of the whole order in Rupiah.
   int get totalRupiah => items.fold(0, (sum, line) => sum + line.subtotal);
 
-  Order copyWith({OrderStatus? status}) => Order(
+  Order copyWith({OrderStatus? status, String? paymentRef}) => Order(
     id: id,
     userId: userId,
     buildingId: buildingId,
@@ -52,5 +72,6 @@ class Order {
     status: status ?? this.status,
     createdAt: createdAt,
     pointsEarned: pointsEarned,
+    paymentRef: paymentRef ?? this.paymentRef,
   );
 }

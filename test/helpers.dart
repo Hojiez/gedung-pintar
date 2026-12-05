@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gedung_pintar/app.dart';
+import 'package:gedung_pintar/core/payment/payment_gateway.dart';
 import 'package:gedung_pintar/core/platform/file_service.dart';
 import 'package:gedung_pintar/core/result.dart';
 import 'package:gedung_pintar/data/app_dependencies.dart';
@@ -58,6 +59,7 @@ Future<void> pumpGedungApp(
   Size size = desktopSize,
   MockDatabase? db,
   FileService? files,
+  PaymentGateway? payments,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -66,6 +68,7 @@ Future<void> pumpGedungApp(
     GedungPintarApp(
       dependencies: AppDependencies.mock(db ?? freshDb()),
       fileService: files ?? FakeFileService(),
+      paymentGateway: payments ?? SimulatedPaymentGateway(),
     ),
   );
   await tester.pumpAndSettle();

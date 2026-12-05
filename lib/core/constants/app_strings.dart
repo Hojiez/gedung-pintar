@@ -52,15 +52,24 @@ abstract final class AppStrings {
   static const total = 'Total';
   static const pointsToEarn = 'Poin didapat';
   static const paymentNote =
-      'Pembayaran masih simulasi (belum ada pembayaran asli).';
+      'Dibayar lewat Midtrans (mode Sandbox, tanpa uang asli).';
   static const placeOrder = 'Bayar';
   static const viewCart = 'Lihat keranjang';
   static const items = 'item';
   static const confirmOrderTitle = 'Konfirmasi pesanan';
-  static const confirmOrderBody = 'Bayar pesanan ini? (simulasi)';
+  static const confirmOrderBody =
+      'Lanjut ke pembayaran Midtrans? Poin ditambahkan setelah pembayaran '
+      'berhasil.';
   static const cancel = 'Batal';
   static const confirm = 'Ya, bayar';
   static const orderSuccess = 'Pembayaran berhasil. Poin sudah ditambahkan.';
+  static const paymentWaiting =
+      'Menunggu pembayaran. Setelah membayar, tekan "Cek pembayaran" di '
+      'Riwayat.';
+  static const paymentCancelled =
+      'Pembayaran dibatalkan. Keranjang masih tersimpan.';
+  static const paymentNotYet = 'Pembayaran belum diterima.';
+  static const checkPayment = 'Cek pembayaran';
   static const noOrders = 'Belum ada pesanan.';
   static const noServices = 'Belum ada layanan di kategori ini.';
 

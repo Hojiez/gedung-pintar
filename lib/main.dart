@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'core/payment/payment_gateway_factory.dart';
 import 'core/platform/file_service_factory.dart';
 import 'data/app_dependencies.dart';
 import 'data/mock/mock_database.dart';
@@ -26,6 +27,7 @@ Future<void> main() async {
     GedungPintarApp(
       dependencies: AppDependencies.mock(db),
       fileService: createFileService(),
+      paymentGateway: createPaymentGateway(),
     ),
   );
 }

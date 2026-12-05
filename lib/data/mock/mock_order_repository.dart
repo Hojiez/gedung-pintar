@@ -1,4 +1,5 @@
 import '../../core/loyalty/loyalty_rules.dart';
+import '../../core/payment/payment_gateway.dart';
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/loyalty_transaction.dart';
@@ -45,14 +46,11 @@ class MockOrderRepository implements OrderRepository {
       );
     }
 
-    final account = _db.loyaltyAccounts[requester.id];
-    if (account == null) {
+    if (_db.loyaltyAccounts[requester.id] == null) {
       return const Result.err(NotFound('Akun poin tidak ditemukan.'));
     }
 
-    // 2. Save the order and add the earned points together.
-    // With Supabase this becomes one database function (RPC), run after
-    // the payment is confirmed.
+    // 2. Save the order. Points are added once it is paid (recordPayment).
     final total = lines.fold(0, (sum, line) => sum + line.subtotal);
     final points = LoyaltyRules.pointsForPurchase(total);
     final now = _db.now();
@@ -61,28 +59,63 @@ class MockOrderRepository implements OrderRepository {
       userId: requester.id,
       buildingId: requester.buildingId,
       items: List.unmodifiable(lines),
-      status: OrderStatus.pending,
+      status: OrderStatus.awaitingPayment,
       createdAt: now,
       pointsEarned: points,
     );
-    _db.orders.add(order);
-    if (points > 0) {
+    _db
+      ..orders.add(order)
+      ..markChanged('orders');
+    return Result.ok(order);
+  }
+
+  @override
+  Future<Result<Order>> recordPayment(
+    AppUser requester, {
+    required String orderId,
+    String? paymentRef,
+    required PaymentState state,
+  }) async {
+    await _db.simulateLatency();
+    final index = _db.orders.indexWhere(
+      (o) => o.id == orderId && o.userId == requester.id,
+    );
+    if (index < 0) {
+      return const Result.err(NotFound('Pesanan tidak ditemukan.'));
+    }
+    final order = _db.orders[index];
+    // Already settled (paid or cancelled): nothing changes, no double points.
+    if (order.status != OrderStatus.awaitingPayment) return Result.ok(order);
+
+    final updated = order.copyWith(
+      paymentRef: paymentRef,
+      status: switch (state) {
+        PaymentState.paid => OrderStatus.pending,
+        PaymentState.pending => OrderStatus.awaitingPayment,
+        PaymentState.failed || PaymentState.unpaid => OrderStatus.cancelled,
+      },
+    );
+    _db.orders[index] = updated;
+
+    final account = _db.loyaltyAccounts[requester.id];
+    if (state == PaymentState.paid &&
+        account != null &&
+        order.pointsEarned > 0) {
       _db.loyaltyAccounts[requester.id] = account.copyWith(
-        points: account.points + points,
+        points: account.points + order.pointsEarned,
       );
       _db.loyaltyTransactions.add(
         LoyaltyTransaction(
           userId: requester.id,
-          amount: points,
+          amount: order.pointsEarned,
           reason: 'Poin belanja ${order.id}',
-          createdAt: now,
+          createdAt: _db.now(),
         ),
       );
+      _db.markChanged('loyalty');
     }
-    _db
-      ..markChanged('loyalty')
-      ..markChanged('orders');
-    return Result.ok(order);
+    _db.markChanged('orders');
+    return Result.ok(updated);
   }
 
   @override

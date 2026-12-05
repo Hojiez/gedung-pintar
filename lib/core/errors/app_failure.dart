@@ -30,6 +30,13 @@ final class NotFound extends AppFailure {
 }
 
 /// The input is invalid, e.g. an empty name or an empty cart.
+/// The payment provider could not be reached or refused the payment.
+final class PaymentFailure extends AppFailure {
+  const PaymentFailure([
+    super.message = 'Pembayaran belum tersedia. Coba lagi nanti.',
+  ]);
+}
+
 final class ValidationFailure extends AppFailure {
   const ValidationFailure(super.message);
 }

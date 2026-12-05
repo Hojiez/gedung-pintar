@@ -1,16 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/service_labels.dart';
 import '../../../../core/format/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/points_label.dart';
 import '../../../../models/order.dart';
 
-/// One past order: date, items, total and status.
+/// One past order: date, items, total and status. An unpaid order gets a
+/// "Cek pembayaran" button when [onCheckPayment] is given.
 class OrderCard extends StatelessWidget {
-  const OrderCard({super.key, required this.order});
+  const OrderCard({
+    super.key,
+    required this.order,
+    this.onCheckPayment,
+    this.isChecking = false,
+  });
 
   final Order order;
+  final VoidCallback? onCheckPayment;
+  final bool isChecking;
 
   @override
   Widget build(BuildContext context) {
@@ -47,14 +56,30 @@ class OrderCard extends StatelessWidget {
                         Formatters.rupiah(order.totalRupiah),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(width: 12),
-                      PointsLabel(
-                        points: order.pointsEarned,
-                        prefix: '+',
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                      if (order.status != OrderStatus.cancelled) ...[
+                        const SizedBox(width: 12),
+                        PointsLabel(
+                          points: order.pointsEarned,
+                          prefix: '+',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
                     ],
                   ),
+                  if (onCheckPayment != null) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: isChecking ? null : onCheckPayment,
+                      icon: isChecking
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.refresh, size: 18),
+                      label: const Text(AppStrings.checkPayment),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -75,8 +100,10 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (status) {
+      OrderStatus.awaitingPayment => (AppColors.areia, AppColors.ink),
       OrderStatus.pending => (const Color(0xFFF1DED6), AppColors.terra),
       OrderStatus.done => (AppColors.verde, Colors.white),
+      OrderStatus.cancelled => (const Color(0xFFE6E2DA), AppColors.ink),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

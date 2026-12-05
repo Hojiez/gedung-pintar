@@ -11,6 +11,7 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/page_scaffold.dart';
 import '../../../../core/widgets/points_label.dart';
+import '../../../../models/order.dart';
 import '../view_models/services_view_model.dart';
 import '../widgets/cart_bar.dart';
 import '../widgets/cart_panel.dart';
@@ -27,6 +28,7 @@ class ServicesScreen extends StatelessWidget {
       user: context.read<SessionController>().currentUser!,
       services: context.read(),
       orders: context.read(),
+      payments: context.read(),
     )..load(),
     child: const ServicesScreen(),
   );
@@ -92,13 +94,24 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
 
   final result = await vm.placeOrder();
   if (!context.mounted) return false;
-  final message = switch (result) {
-    Ok() => AppStrings.orderSuccess,
-    Err(:final failure) => failure.message,
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(paymentMessage(result))));
+  return switch (result) {
+    Ok(:final value) => value.status != OrderStatus.cancelled,
+    Err() => false,
   };
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  return result is Ok;
 }
+
+/// What to tell the user after paying or checking a payment.
+String paymentMessage(Result<Order> result) => switch (result) {
+  Ok(value: Order(status: OrderStatus.pending || OrderStatus.done)) =>
+    AppStrings.orderSuccess,
+  Ok(value: Order(status: OrderStatus.awaitingPayment)) =>
+    AppStrings.paymentWaiting,
+  Ok(value: Order(status: OrderStatus.cancelled)) =>
+    AppStrings.paymentCancelled,
+  Err(:final failure) => failure.message,
+};
 
 class _OrderTab extends StatelessWidget {
   const _OrderTab();
@@ -231,7 +244,8 @@ class _HistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final orders = context.watch<ServicesViewModel>().orders;
+    final vm = context.watch<ServicesViewModel>();
+    final orders = vm.orders;
     if (orders.isEmpty) {
       return const Align(
         alignment: Alignment.topCenter,
@@ -244,7 +258,35 @@ class _HistoryTab extends StatelessWidget {
     return ListView.separated(
       itemCount: orders.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, i) => OrderCard(order: orders[i]),
+      itemBuilder: (context, i) {
+        final order = orders[i];
+        return OrderCard(
+          order: order,
+          isChecking: vm.checkingOrderId == order.id,
+          onCheckPayment:
+              order.status == OrderStatus.awaitingPayment &&
+                  order.paymentRef != null
+              ? () async {
+                  final result = await vm.checkPayment(order);
+                  if (!context.mounted) return;
+                  final stillWaiting = switch (result) {
+                    Ok(value: Order(status: OrderStatus.awaitingPayment)) =>
+                      true,
+                    _ => false,
+                  };
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        stillWaiting
+                            ? AppStrings.paymentNotYet
+                            : paymentMessage(result),
+                      ),
+                    ),
+                  );
+                }
+              : null,
+        );
+      },
     );
   }
 }

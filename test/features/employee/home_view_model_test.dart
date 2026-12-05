@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gedung_pintar/core/payment/payment_gateway.dart';
 import 'package:gedung_pintar/data/mock/mock_attendance_repository.dart';
 import 'package:gedung_pintar/data/mock/mock_company_repository.dart';
 import 'package:gedung_pintar/data/mock/mock_database.dart';
@@ -38,8 +39,16 @@ void main() {
       clock: db.now,
     );
     await vm.load();
-    await MockOrderRepository(db)
-        .placeOrder(employee, quantities: {'svc-galon': 1});
+    final orders = MockOrderRepository(db);
+    final order = unwrap(
+      await orders.placeOrder(employee, quantities: {'svc-galon': 1}),
+    );
+    await orders.recordPayment(
+      employee,
+      orderId: order.id,
+      paymentRef: 'REF-1',
+      state: PaymentState.paid,
+    );
     await pumpEventQueue();
     expect(vm.points, 152);
     vm.dispose();

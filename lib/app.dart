@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants/app_strings.dart';
+import 'core/payment/payment_gateway.dart';
 import 'core/platform/file_service.dart';
 import 'core/router/app_router.dart';
 import 'core/session/session_controller.dart';
@@ -27,12 +28,16 @@ class GedungPintarApp extends StatefulWidget {
     super.key,
     required this.dependencies,
     required this.fileService,
+    required this.paymentGateway,
   });
 
   final AppDependencies dependencies;
 
   /// Platform file access (web download/upload). Tests pass a fake.
   final FileService fileService;
+
+  /// Takes payments (Midtrans on web). Tests pass a simulation.
+  final PaymentGateway paymentGateway;
 
   @override
   State<GedungPintarApp> createState() => _GedungPintarAppState();
@@ -66,6 +71,7 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
         Provider<AttendanceRepository>.value(value: deps.attendance),
         Provider<RewardRepository>.value(value: deps.rewards),
         Provider<FileService>.value(value: widget.fileService),
+        Provider<PaymentGateway>.value(value: widget.paymentGateway),
         ChangeNotifierProvider.value(value: _session),
       ],
       child: MaterialApp.router(

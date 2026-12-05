@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/loyalty/loyalty_rules.dart';
+import '../../../../core/payment/payment_gateway.dart';
 import '../../../../core/result.dart';
 import '../../../../data/repositories/order_repository.dart';
 import '../../../../data/repositories/service_repository.dart';
@@ -19,17 +20,20 @@ class CartLine {
 }
 
 /// State and actions for the Layanan page: catalog, cart and order history.
-/// Services are paid in Rupiah (simulated) and earn loyalty points.
+/// Services are paid in Rupiah through the [PaymentGateway] and earn
+/// loyalty points once paid.
 class ServicesViewModel extends ChangeNotifier {
   ServicesViewModel({
     required this.user,
     required this._services,
     required this._orders,
+    required this._payments,
   });
 
   final AppUser user;
   final ServiceRepository _services;
   final OrderRepository _orders;
+  final PaymentGateway _payments;
   bool _disposed = false;
 
   bool isLoading = false;
@@ -44,6 +48,9 @@ class ServicesViewModel extends ChangeNotifier {
   /// ServiceItem id -> quantity.
   final Map<String, int> _cart = {};
   bool isPlacingOrder = false;
+
+  /// Id of the order whose payment is being checked, if any.
+  String? checkingOrderId;
 
   // ---------- catalog ----------
 
@@ -115,18 +122,77 @@ class ServicesViewModel extends ChangeNotifier {
     _notify();
   }
 
-  /// Pays for the cart (simulated) as one order. The view shows the result.
+  /// Turns the cart into an order and pays for it. The returned order's
+  /// status says how it went: pending (paid), awaitingPayment (pay later,
+  /// e.g. bank transfer) or cancelled (the cart is kept to try again).
   Future<Result<Order>> placeOrder() async {
     isPlacingOrder = true;
     _notify();
-    final result = await _orders.placeOrder(user, quantities: Map.of(_cart));
-    if (result is Ok) {
+    final result = await _checkout();
+    if (result case Ok(:final value)
+        when value.status != OrderStatus.cancelled) {
       _cart.clear();
-      if (await _orders.listOrders(user) case Ok(:final value)) orders = value;
     }
+    await _reloadOrders();
     isPlacingOrder = false;
     _notify();
     return result;
+  }
+
+  Future<Result<Order>> _checkout() async {
+    final Order order;
+    switch (await _orders.placeOrder(user, quantities: Map.of(_cart))) {
+      case Ok(:final value):
+        order = value;
+      case Err(:final failure):
+        return Result.err(failure);
+    }
+    switch (await _payments.pay(order: order, payer: user)) {
+      case Ok(:final value):
+        return _orders.recordPayment(
+          user,
+          orderId: order.id,
+          paymentRef: value.paymentRef,
+          state: value.state,
+        );
+      case Err(:final failure):
+        // The payment could not start: drop this order, keep the cart.
+        await _orders.recordPayment(
+          user,
+          orderId: order.id,
+          state: PaymentState.failed,
+        );
+        return Result.err(failure);
+    }
+  }
+
+  /// Asks the payment provider again about an order waiting for payment.
+  Future<Result<Order>> checkPayment(Order order) async {
+    final ref = order.paymentRef;
+    if (ref == null) return Result.ok(order);
+    checkingOrderId = order.id;
+    _notify();
+    final Result<Order> result;
+    switch (await _payments.checkStatus(ref)) {
+      case Ok(:final value):
+        result = await _orders.recordPayment(
+          user,
+          orderId: order.id,
+          paymentRef: ref,
+          // A started payment that is not found yet is still waiting.
+          state: value == PaymentState.unpaid ? PaymentState.pending : value,
+        );
+      case Err(:final failure):
+        result = Result.err(failure);
+    }
+    await _reloadOrders();
+    checkingOrderId = null;
+    _notify();
+    return result;
+  }
+
+  Future<void> _reloadOrders() async {
+    if (await _orders.listOrders(user) case Ok(:final value)) orders = value;
   }
 
   void _notify() {
