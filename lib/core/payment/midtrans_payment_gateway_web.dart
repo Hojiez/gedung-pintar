@@ -31,9 +31,14 @@ class MidtransPaymentGateway implements PaymentGateway {
   }) async {
     try {
       await (_snapLoaded ??= _loadSnap());
-    } catch (_) {
+    } on PaymentFailure catch (failure) {
       _snapLoaded = null; // try again next time
-      return const Result.err(_unavailable);
+      return Result.err(failure);
+    } catch (_) {
+      _snapLoaded = null;
+      return const Result.err(
+        PaymentFailure('Gagal memuat halaman pembayaran Midtrans.'),
+      );
     }
 
     final created = await _request('POST', '$apiBase/create', {
@@ -92,9 +97,11 @@ class MidtransPaymentGateway implements PaymentGateway {
     final config = await _request('GET', '$apiBase/config');
     final (url, clientKey) = switch (config) {
       Ok(:final value) => (value['snapUrl'], value['clientKey']),
-      Err() => (null, null),
+      Err(:final failure) => throw failure,
     };
-    if (url is! String || clientKey is! String) throw StateError('config');
+    if (url is! String || clientKey is! String) {
+      throw const PaymentFailure('Pengaturan pembayaran tidak lengkap.');
+    }
 
     final done = Completer<void>();
     final script = web.HTMLScriptElement()
@@ -151,10 +158,18 @@ class MidtransPaymentGateway implements PaymentGateway {
       if (!response.ok) {
         final message = data['error'];
         return Result.err(
-          message is String ? PaymentFailure(message) : _unavailable,
+          PaymentFailure(
+            message is String
+                ? message
+                : 'Server pembayaran tidak menjawab (HTTP ${response.status}).',
+          ),
         );
       }
       return Result.ok(data);
+    } on FormatException {
+      return const Result.err(
+        PaymentFailure('Server pembayaran tidak ditemukan.'),
+      );
     } catch (_) {
       return const Result.err(_unavailable);
     }
