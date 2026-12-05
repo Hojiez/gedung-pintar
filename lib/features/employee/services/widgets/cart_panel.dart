@@ -67,7 +67,7 @@ class CartPanel extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          AppStrings.paymentNote,
+          vm.paysOnline ? AppStrings.paymentNoteOnline : AppStrings.paymentNote,
           style: theme.textTheme.bodySmall?.merge(muted),
         ),
         const SizedBox(height: 16),

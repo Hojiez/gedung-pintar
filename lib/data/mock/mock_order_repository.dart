@@ -14,6 +14,15 @@ class MockOrderRepository implements OrderRepository {
   Future<Result<Order>> placeOrder(
     AppUser requester, {
     required Map<String, int> quantities,
+  }) => createOrder(requester, quantities: quantities, paid: true);
+
+  /// Validates, prices and saves an order. With [paid] false it waits for
+  /// an online payment ([OrderStatus.awaitingPayment]) and no points are
+  /// added until [applyPayment] says it is paid.
+  Future<Result<Order>> createOrder(
+    AppUser requester, {
+    required Map<String, int> quantities,
+    required bool paid,
   }) async {
     await _db.simulateLatency();
 
@@ -61,28 +70,56 @@ class MockOrderRepository implements OrderRepository {
       userId: requester.id,
       buildingId: requester.buildingId,
       items: List.unmodifiable(lines),
-      status: OrderStatus.pending,
+      status: paid ? OrderStatus.pending : OrderStatus.awaitingPayment,
       createdAt: now,
       pointsEarned: points,
+      paymentUrl: paid ? null : 'https://example.test/pay/${requester.id}',
     );
     _db.orders.add(order);
-    if (points > 0) {
-      _db.loyaltyAccounts[requester.id] = account.copyWith(
-        points: account.points + points,
-      );
-      _db.loyaltyTransactions.add(
-        LoyaltyTransaction(
-          userId: requester.id,
-          amount: points,
-          reason: 'Poin belanja ${order.id}',
-          createdAt: now,
-        ),
-      );
-    }
-    _db
-      ..markChanged('loyalty')
-      ..markChanged('orders');
+    if (paid) _addPoints(order);
+    _db.markChanged('orders');
     return Result.ok(order);
+  }
+
+  /// What the payment provider says about an online order, like the
+  /// apply_payment database function: 'paid' adds the points once.
+  Future<Result<OrderStatus>> applyPayment(
+    String orderId, {
+    required OrderStatus result,
+  }) async {
+    final i = _db.orders.indexWhere((o) => o.id == orderId);
+    if (i < 0) return const Result.err(NotFound('Pesanan tidak ditemukan.'));
+    final order = _db.orders[i];
+    if (result == OrderStatus.pending &&
+        (order.status == OrderStatus.awaitingPayment ||
+            order.status == OrderStatus.cancelled)) {
+      _db.orders[i] = order.copyWith(status: OrderStatus.pending);
+      _addPoints(order);
+    } else if (result == OrderStatus.cancelled &&
+        order.status == OrderStatus.awaitingPayment) {
+      _db.orders[i] = order.copyWith(status: OrderStatus.cancelled);
+    }
+    _db.markChanged('orders');
+    return Result.ok(_db.orders[i].status);
+  }
+
+  void _addPoints(Order order) {
+    final points = order.pointsEarned;
+    final account = _db.loyaltyAccounts[order.userId];
+    if (account == null) return;
+    if (points <= 0) return;
+    _db.loyaltyAccounts[order.userId] = account.copyWith(
+      points: account.points + points,
+    );
+    _db.loyaltyTransactions.add(
+      LoyaltyTransaction(
+        userId: order.userId,
+        amount: points,
+        reason: 'Poin belanja ${order.id}',
+        createdAt: _db.now(),
+      ),
+    );
+    _db.markChanged('loyalty');
   }
 
   @override

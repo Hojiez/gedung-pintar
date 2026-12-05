@@ -59,13 +59,17 @@ Future<void> pumpGedungApp(
   MockDatabase? db,
   FileService? files,
   Set<UserRole>? allowedRoles,
+  bool onlinePayment = false,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     GedungPintarApp(
-      dependencies: AppDependencies.mock(db ?? freshDb()),
+      dependencies: AppDependencies.mock(
+        db ?? freshDb(),
+        onlinePayment: onlinePayment,
+      ),
       fileService: files ?? FakeFileService(),
       allowedRoles: allowedRoles,
     ),

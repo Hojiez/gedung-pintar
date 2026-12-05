@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'mock/mock_attendance_repository.dart';
@@ -8,6 +9,7 @@ import 'mock/mock_database.dart';
 import 'mock/mock_employee_repository.dart';
 import 'mock/mock_loyalty_repository.dart';
 import 'mock/mock_order_repository.dart';
+import 'mock/mock_payment_repository.dart';
 import 'mock/mock_reward_repository.dart';
 import 'mock/mock_service_repository.dart';
 
@@ -18,6 +20,7 @@ import 'supabase/supabase_company_repository.dart';
 import 'supabase/supabase_employee_repository.dart';
 import 'supabase/supabase_loyalty_repository.dart';
 import 'supabase/supabase_order_repository.dart';
+import 'supabase/supabase_payment_repository.dart';
 import 'supabase/supabase_reward_repository.dart';
 import 'supabase/supabase_service_repository.dart';
 import 'supabase/supabase_support.dart';
@@ -28,6 +31,7 @@ import 'repositories/company_repository.dart';
 import 'repositories/employee_repository.dart';
 import 'repositories/loyalty_repository.dart';
 import 'repositories/order_repository.dart';
+import 'repositories/payment_repository.dart';
 import 'repositories/reward_repository.dart';
 import 'repositories/service_repository.dart';
 
@@ -47,19 +51,26 @@ class AppDependencies {
     required this.orders,
     required this.attendance,
     required this.rewards,
+    this.payments,
   });
 
-  factory AppDependencies.mock(MockDatabase db) => AppDependencies(
-    auth: MockAuthRepository(db),
-    buildings: MockBuildingRepository(db),
-    companies: MockCompanyRepository(db),
-    employees: MockEmployeeRepository(db),
-    loyalty: MockLoyaltyRepository(db),
-    services: MockServiceRepository(db),
-    orders: MockOrderRepository(db),
-    attendance: MockAttendanceRepository(db),
-    rewards: MockRewardRepository(db),
-  );
+  /// With [onlinePayment], services are paid through a simulated online
+  /// payment (like the mobile app) instead of at the counter.
+  factory AppDependencies.mock(MockDatabase db, {bool onlinePayment = false}) {
+    final orders = MockOrderRepository(db);
+    return AppDependencies(
+      auth: MockAuthRepository(db),
+      buildings: MockBuildingRepository(db),
+      companies: MockCompanyRepository(db),
+      employees: MockEmployeeRepository(db),
+      loyalty: MockLoyaltyRepository(db),
+      services: MockServiceRepository(db),
+      orders: orders,
+      attendance: MockAttendanceRepository(db),
+      rewards: MockRewardRepository(db),
+      payments: onlinePayment ? MockPaymentRepository(orders) : null,
+    );
+  }
 
   factory AppDependencies.supabase(SupabaseClient client) {
     final changes = PointsChanges();
@@ -73,6 +84,9 @@ class AppDependencies {
       orders: SupabaseOrderRepository(client, changes),
       attendance: SupabaseAttendanceRepository(client, changes),
       rewards: SupabaseRewardRepository(client, changes),
+      // Online payment (Midtrans) is for the mobile app only for now; the
+      // website pays at the counter.
+      payments: kIsWeb ? null : SupabasePaymentRepository(client, changes),
     );
   }
 
@@ -85,4 +99,7 @@ class AppDependencies {
   final OrderRepository orders;
   final AttendanceRepository attendance;
   final RewardRepository rewards;
+
+  /// Null when services are paid at the counter (the website).
+  final PaymentRepository? payments;
 }

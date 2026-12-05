@@ -65,6 +65,24 @@ abstract final class AppStrings {
       'dipakai di versi web.';
   static const orderSuccess = 'Pembayaran berhasil. Poin sudah ditambahkan.';
   static const noOrders = 'Belum ada pesanan.';
+
+  // Online payment (Midtrans, mobile app)
+  static const paymentNoteOnline =
+      'Dibayar lewat Midtrans (mode Sandbox, tanpa uang asli).';
+  static const confirmOrderBodyOnline =
+      'Lanjut ke pembayaran Midtrans? Poin ditambahkan setelah pembayaran '
+      'berhasil.';
+  static const paymentTitle = 'Pembayaran';
+  static const paymentPaid = 'Pembayaran berhasil. Poin sudah ditambahkan.';
+  static const paymentWaiting =
+      'Menunggu pembayaran. Setelah membayar, buka Riwayat lalu tekan '
+      '"Cek pembayaran".';
+  static const paymentCancelled =
+      'Pembayaran dibatalkan. Keranjang masih tersimpan.';
+  static const paymentContinue = 'Lanjutkan bayar';
+  static const paymentCheck = 'Cek pembayaran';
+  static const paymentAppMissing =
+      'Aplikasi pembayaran tidak ditemukan di HP ini.';
   static const noServices = 'Belum ada layanan di kategori ini.';
 
   // Profil

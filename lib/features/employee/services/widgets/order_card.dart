@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/constants/service_labels.dart';
 import '../../../../core/format/formatters.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -8,9 +9,18 @@ import '../../../../models/order.dart';
 
 /// One past order: date, items, total and status.
 class OrderCard extends StatelessWidget {
-  const OrderCard({super.key, required this.order});
+  const OrderCard({
+    super.key,
+    required this.order,
+    this.onContinuePayment,
+    this.onCheckPayment,
+  });
 
   final Order order;
+
+  /// Shown for an order waiting for online payment (mobile app).
+  final VoidCallback? onContinuePayment;
+  final VoidCallback? onCheckPayment;
 
   @override
   Widget build(BuildContext context) {
@@ -41,20 +51,43 @@ class OrderCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 6),
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         Formatters.rupiah(order.totalRupiah),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(width: 12),
-                      PointsLabel(
-                        points: order.pointsEarned,
-                        prefix: '+',
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                      if (order.status != OrderStatus.cancelled) ...[
+                        PointsLabel(
+                          points: order.pointsEarned,
+                          prefix: '+',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
                     ],
                   ),
+                  if (onContinuePayment != null || onCheckPayment != null) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (onContinuePayment != null)
+                          FilledButton(
+                            onPressed: onContinuePayment,
+                            child: const Text(AppStrings.paymentContinue),
+                          ),
+                        if (onCheckPayment != null)
+                          OutlinedButton(
+                            onPressed: onCheckPayment,
+                            child: const Text(AppStrings.paymentCheck),
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -75,8 +108,16 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (status) {
+      OrderStatus.awaitingPayment => (
+        const Color(0xFFFFF1CC),
+        const Color(0xFF7A5200),
+      ),
       OrderStatus.pending => (const Color(0xFFF1DED6), AppColors.terra),
       OrderStatus.done => (AppColors.verde, Colors.white),
+      OrderStatus.cancelled => (
+        const Color(0xFFE8E8E8),
+        const Color(0xFF5F5F5F),
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
