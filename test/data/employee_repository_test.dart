@@ -10,8 +10,8 @@ import 'package:gedung_pintar/models/employee_draft.dart';
 
 import '../helpers.dart';
 
-EmployeeDraft draft(String name, String email, String number) =>
-    EmployeeDraft(name: name, email: email, employeeNumber: number);
+EmployeeDraft draft(String name, String email) =>
+    EmployeeDraft(name: name, email: email);
 
 void main() {
   late MockDatabase db;
@@ -56,13 +56,11 @@ void main() {
     test(
       'employees added or imported by HR A are never visible to HR B',
       () async {
-        unwrap(
-          await repo.addEmployee(hrA, draft('Baru', 'baru@x.test', 'EMP-10')),
-        );
+        unwrap(await repo.addEmployee(hrA, draft('Baru', 'baru@x.test')));
         unwrap(
           await repo.importEmployees(hrA, [
-            draft('Impor 1', 'i1@x.test', 'EMP-11'),
-            draft('Impor 2', 'i2@x.test', 'EMP-12'),
+            draft('Impor 1', 'i1@x.test'),
+            draft('Impor 2', 'i2@x.test'),
           ]),
         );
         final listA = unwrap(await repo.listMyCompanyEmployees(hrA));
@@ -92,12 +90,10 @@ void main() {
     test('added and imported employees get a welcome-bonus account', () async {
       final loyalty = MockLoyaltyRepository(db);
       final added = unwrap(
-        await repo.addEmployee(hrA, draft('Baru', 'baru@x.test', 'EMP-10')),
+        await repo.addEmployee(hrA, draft('Baru', 'baru@x.test')),
       );
       final imported = unwrap(
-        await repo.importEmployees(hrA, [
-          draft('Impor', 'impor@x.test', 'EMP-11'),
-        ]),
+        await repo.importEmployees(hrA, [draft('Impor', 'impor@x.test')]),
       );
       for (final user in [added.user, imported.single.user]) {
         final account = unwrap(await loyalty.getMyAccount(user));
@@ -113,10 +109,7 @@ void main() {
       'creates an account in HR\'s company with a temporary password',
       () async {
         final account = unwrap(
-          await repo.addEmployee(
-            hrA,
-            draft('  Budi Demo ', ' Budi@X.test ', 'EMP-10'),
-          ),
+          await repo.addEmployee(hrA, draft('  Budi Demo ', ' Budi@X.test ')),
         );
         expect(account.user.companyId, hrA.companyId);
         expect(account.user.role, UserRole.employee);
@@ -129,9 +122,7 @@ void main() {
     test(
       'the new employee can log in with email and temporary password',
       () async {
-        unwrap(
-          await repo.addEmployee(hrA, draft('Budi', 'budi@x.test', 'EMP-10')),
-        );
+        unwrap(await repo.addEmployee(hrA, draft('Budi', 'budi@x.test')));
         final auth = MockAuthRepository(db);
         final user = unwrap(
           await auth.signInWithEmail(email: 'BUDI@x.test', password: 'pass1'),
@@ -149,30 +140,34 @@ void main() {
     test('rejects bad input', () async {
       Future<String> error(EmployeeDraft d) async =>
           failureOf(await repo.addEmployee(hrA, d)).message;
-      expect(await error(draft(' ', 'a@x.test', 'E1')), 'Nama wajib diisi.');
+      expect(await error(draft(' ', 'a@x.test')), 'Nama wajib diisi.');
       expect(
-        await error(draft('A', 'bukan-email', 'E1')),
+        await error(draft('A', 'bukan-email')),
         'Format email tidak valid.',
       );
       expect(
-        await error(draft('A', 'a1@contoh-satu.test', 'E1')),
-        contains('sudah dipakai'),
-      );
-      expect(
-        await error(draft('A', 'a@x.test', '')),
-        'Nomor karyawan wajib diisi.',
-      );
-      expect(
-        await error(draft('A', 'a@x.test', 'EMP-001')),
+        await error(draft('A', 'a1@contoh-satu.test')),
         contains('sudah dipakai'),
       );
     });
 
-    test('the same employee number is allowed in another company', () async {
-      final account = unwrap(
-        await repo.addEmployee(hrB, draft('B2', 'b2@x.test', 'EMP-002')),
+    test('employee numbers are assigned automatically per company', () async {
+      // PT Contoh Satu already has EMP-001 and EMP-002.
+      final a = unwrap(await repo.addEmployee(hrA, draft('A3', 'a3@x.test')));
+      expect(a.user.employeeNumber, 'EMP-003');
+      final imported = unwrap(
+        await repo.importEmployees(hrA, [
+          draft('A4', 'a4@x.test'),
+          draft('A5', 'a5@x.test'),
+        ]),
       );
-      expect(account.user.companyId, 'cmp-b');
+      expect(imported.map((x) => x.user.employeeNumber), [
+        'EMP-004',
+        'EMP-005',
+      ]);
+      // PT Contoh Dua counts on its own: it only has EMP-001.
+      final b = unwrap(await repo.addEmployee(hrB, draft('B2', 'b2@x.test')));
+      expect(b.user.employeeNumber, 'EMP-002');
     });
 
     test('an employee cannot add employees', () async {
@@ -180,7 +175,7 @@ void main() {
         failureOf(
           await repo.addEmployee(
             userById(db, 'user-emp-a1'),
-            draft('X', 'x@x.test', 'E'),
+            draft('X', 'x@x.test'),
           ),
         ),
         isA<PermissionDenied>(),
@@ -192,8 +187,8 @@ void main() {
     test('valid file: everyone is created with their own password', () async {
       final accounts = unwrap(
         await repo.importEmployees(hrA, [
-          draft('Satu', 's1@x.test', 'EMP-21'),
-          draft('Dua', 's2@x.test', 'EMP-22'),
+          draft('Satu', 's1@x.test'),
+          draft('Dua', 's2@x.test'),
         ]),
       );
       expect(accounts.map((a) => a.temporaryPassword), ['pass1', 'pass2']);
@@ -202,9 +197,9 @@ void main() {
 
     test('one bad row: nothing is saved, errors name the file lines', () async {
       final result = await repo.importEmployees(hrA, [
-        draft('Satu', 's1@x.test', 'EMP-21'),
-        draft('', 's2@x.test', 'EMP-22'), // line 3: no name
-        draft('Tiga', 's1@x.test', 'EMP-23'), // line 4: duplicate email in file
+        draft('Satu', 's1@x.test'),
+        draft('', 's2@x.test'), // line 3: no name
+        draft('Tiga', 's1@x.test'), // line 4: duplicate email in file
       ]);
       final failure = failureOf(result) as ImportFailure;
       expect(failure.errors.map((e) => e.row), [3, 4]);

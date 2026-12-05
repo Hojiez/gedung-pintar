@@ -5,7 +5,9 @@ import '../../../models/employee_draft.dart';
 /// The agreed CSV format for importing employees. HR downloads the
 /// template, fills it in Excel, and uploads it again.
 abstract final class EmployeeCsv {
-  static const columns = ['nama', 'email', 'nomor_karyawan'];
+  /// Columns HR fills in. The employee number is assigned automatically,
+  /// so an extra column in an older file is ignored.
+  static const columns = ['nama', 'email'];
 
   /// Header row only, ready to fill in.
   static String get template => CsvCodec.encode([columns]);
@@ -36,18 +38,14 @@ abstract final class EmployeeCsv {
     String cell(List<String> row, int i) => i < row.length ? row[i].trim() : '';
     return Result.ok([
       for (final row in rows.skip(1))
-        EmployeeDraft(
-          name: cell(row, 0),
-          email: cell(row, 1),
-          employeeNumber: cell(row, 2),
-        ),
+        EmployeeDraft(name: cell(row, 0), email: cell(row, 1)),
     ]);
   }
 
   /// The created accounts with temporary passwords, for HR to download.
   static String credentials(List<NewEmployeeAccount> accounts) =>
       CsvCodec.encode([
-        [...columns, 'password_sementara'],
+        [...columns, 'nomor_karyawan', 'password_sementara'],
         for (final a in accounts)
           [
             a.user.name,

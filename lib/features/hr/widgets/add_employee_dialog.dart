@@ -24,25 +24,18 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
-  final _number = TextEditingController();
 
   @override
   void dispose() {
     _name.dispose();
     _email.dispose();
-    _number.dispose();
     super.dispose();
   }
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.of(context).pop(
-      EmployeeDraft(
-        name: _name.text.trim(),
-        email: _email.text.trim(),
-        employeeNumber: _number.text.trim(),
-      ),
-    );
+    Navigator.of(context)
+        .pop(EmployeeDraft(name: _name.text.trim(), email: _email.text.trim()));
   }
 
   String? _required(String? value, String message) =>
@@ -78,18 +71,15 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
                   hintText: AppStrings.emailHint,
                 ),
                 validator: (v) => _required(v, AppStrings.emailRequired),
+                onFieldSubmitted: (_) => _submit(),
               ),
               const SizedBox(height: 16),
-              TextFormField(
-                controller: _number,
-                maxLength: 20,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.employeeNumber,
-                  hintText: AppStrings.employeeNumberHint,
+              Text(
+                AppStrings.employeeNumberAuto,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 13,
                 ),
-                validator: (v) =>
-                    _required(v, '${AppStrings.employeeNumber} wajib diisi.'),
-                onFieldSubmitted: (_) => _submit(),
               ),
             ],
           ),

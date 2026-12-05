@@ -8,6 +8,40 @@ import '../../helpers.dart';
 void main() {
   setUpAll(initIntl);
 
+  testWidgets('an employee added by HR can log in and sees their points', (
+    tester,
+  ) async {
+    final db = freshDb();
+    await pumpGedungApp(tester, db: db);
+    await loginAs(tester, 'HR Demo Satu');
+    await tester.tap(find.widgetWithText(FilledButton, AppStrings.addEmployee));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Nando');
+    await tester.enterText(fields.at(1), 'nando@contoh-satu.test');
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+    final password = db.passwords['nando@contoh-satu.test']!;
+    await tester.tap(find.text(AppStrings.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.logout).first);
+    await tester.pumpAndSettle();
+
+    final login = find.byType(TextFormField);
+    await tester.enterText(login.at(0), 'nando@contoh-satu.test');
+    await tester.enterText(login.at(1), password);
+    await tester.tap(find.widgetWithText(FilledButton, AppStrings.signIn));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Halo, Nando'), findsOneWidget);
+    expect(find.text('150 poin'), findsOneWidget);
+    expect(find.text('Bonus selamat datang'), findsOneWidget);
+    await tester.tap(find.text(AppStrings.navRewards).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Voucher Kopi'), findsOneWidget);
+    expect(find.text('Akun poin tidak ditemukan.'), findsNothing);
+  });
+
   testWidgets('HR adds one employee and sees the temporary password', (
     tester,
   ) async {
@@ -25,7 +59,6 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Karyawan Demo Baru');
     await tester.enterText(fields.at(1), 'baru@contoh-satu.test');
-    await tester.enterText(fields.at(2), 'EMP-010');
     await tester.tap(find.text(AppStrings.save));
     await tester.pumpAndSettle();
 
@@ -33,6 +66,7 @@ void main() {
     await tester.tap(find.text(AppStrings.close));
     await tester.pumpAndSettle();
     expect(find.text('Karyawan Demo Baru'), findsOneWidget);
+    expect(find.text('baru@contoh-satu.test · EMP-003'), findsOneWidget);
     expect(find.text('3 ${AppStrings.employeeCount}'), findsOneWidget);
   });
 
@@ -43,16 +77,13 @@ void main() {
 
     await tester.tap(find.text(AppStrings.downloadTemplate));
     await tester.pumpAndSettle();
-    expect(
-      files.saved['template_karyawan.csv'],
-      'nama,email,nomor_karyawan\r\n',
-    );
+    expect(files.saved['template_karyawan.csv'], 'nama,email\r\n');
 
     files.nextPick = const PickedTextFile(
       name: 'karyawan.csv',
       content:
-          'nama;email;nomor_karyawan\nImpor Satu;i1@x.test;EMP-31\n'
-          'Impor Dua;i2@x.test;EMP-32\n',
+          'nama;email\nImpor Satu;i1@x.test\n'
+          'Impor Dua;i2@x.test\n',
     );
     await tester.tap(find.text(AppStrings.uploadCsv));
     await tester.pumpAndSettle();
@@ -68,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       files.saved['password_karyawan.csv'],
-      contains('Impor Satu,i1@x.test,EMP-31,'),
+      contains('Impor Satu,i1@x.test,EMP-003,'),
     );
     await tester.tap(find.text(AppStrings.close));
     await tester.pumpAndSettle();
@@ -81,7 +112,7 @@ void main() {
     final files = FakeFileService()
       ..nextPick = const PickedTextFile(
         name: 'salah.csv',
-        content: 'nama,email,nomor_karyawan\nOk,ok@x.test,EMP-41\n,tanpa-nama@x.test,EMP-42\n',
+        content: 'nama,email\nOk,ok@x.test\n,tanpa-nama@x.test\n',
       );
     await pumpGedungApp(tester, files: files);
     await loginAs(tester, 'HR Demo Satu');

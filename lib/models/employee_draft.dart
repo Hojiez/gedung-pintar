@@ -1,16 +1,12 @@
 import 'app_user.dart';
 
 /// Data HR enters for a new employee (from the form or one CSV row).
+/// The employee number is not entered: it is assigned automatically.
 class EmployeeDraft {
-  const EmployeeDraft({
-    required this.name,
-    required this.email,
-    required this.employeeNumber,
-  });
+  const EmployeeDraft({required this.name, required this.email});
 
   final String name;
   final String email;
-  final String employeeNumber;
 }
 
 /// A newly created employee and the temporary password to hand over.

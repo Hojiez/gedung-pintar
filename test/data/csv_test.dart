@@ -42,18 +42,23 @@ void main() {
 
   group('EmployeeCsv', () {
     test('template is the agreed header', () {
-      expect(EmployeeCsv.template, 'nama,email,nomor_karyawan\r\n');
+      expect(EmployeeCsv.template, 'nama,email\r\n');
     });
 
     test('parses rows and skips blank lines', () {
       final drafts = unwrap(
-        EmployeeCsv.parse(
-          'nama,email,nomor_karyawan\nBudi Demo, budi@x.test ,EMP-9\n\n,,\n',
-        ),
+        EmployeeCsv.parse('nama,email\nBudi Demo, budi@x.test \n\n,,\n'),
       );
       expect(drafts, hasLength(1));
+      expect(drafts.single.name, 'Budi Demo');
       expect(drafts.single.email, 'budi@x.test');
-      expect(drafts.single.employeeNumber, 'EMP-9');
+    });
+
+    test('an older file with a nomor_karyawan column still works', () {
+      final drafts = unwrap(
+        EmployeeCsv.parse('nama,email,nomor_karyawan\nBudi,b@x.test,X-9\n'),
+      );
+      expect(drafts.single.email, 'b@x.test');
     });
 
     test('rejects a file with the wrong header', () {

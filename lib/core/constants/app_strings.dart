@@ -120,7 +120,8 @@ abstract final class AppStrings {
   // HR: accounts and CSV
   static const employeeNumber = 'Nomor karyawan';
   static const emailHint = 'nama@perusahaan.com';
-  static const employeeNumberHint = 'Contoh: EMP-010';
+  static const employeeNumberAuto =
+      'Nomor karyawan dibuat otomatis (contoh: EMP-003).';
   static const downloadTemplate = 'Template CSV';
   static const uploadCsv = 'Upload CSV';
   static const accountsCreatedTitle = 'Akun karyawan dibuat';

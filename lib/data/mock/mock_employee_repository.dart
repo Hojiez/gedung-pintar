@@ -17,7 +17,7 @@ class MockEmployeeRepository implements EmployeeRepository {
   final String Function() _generatePassword;
 
   static const maxNameLength = 60;
-  static const maxEmployeeNumberLength = 20;
+  static const employeeNumberPrefix = 'EMP-';
   static const maxImportRows = 500;
   static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -43,12 +43,7 @@ class MockEmployeeRepository implements EmployeeRepository {
   ) async {
     await _db.simulateLatency();
     if (!_isHr(requester)) return const Result.err(PermissionDenied());
-    final error = _validate(
-      draft,
-      requester,
-      takenEmails: {},
-      takenNumbers: {},
-    );
+    final error = _validate(draft, takenEmails: {});
     if (error != null) return Result.err(ValidationFailure(error));
     return Result.ok(_create(requester, draft));
   }
@@ -74,18 +69,11 @@ class MockEmployeeRepository implements EmployeeRepository {
     // Check every row first (also against earlier rows in the same file).
     final errors = <RowError>[];
     final emailsInFile = <String>{};
-    final numbersInFile = <String>{};
     for (final (index, draft) in drafts.indexed) {
-      final error = _validate(
-        draft,
-        requester,
-        takenEmails: emailsInFile,
-        takenNumbers: numbersInFile,
-      );
+      final error = _validate(draft, takenEmails: emailsInFile);
       // Line 1 is the header, so data starts at line 2.
       if (error != null) errors.add(RowError(row: index + 2, message: error));
       emailsInFile.add(_normalizeEmail(draft.email));
-      numbersInFile.add(draft.employeeNumber.trim());
     }
     if (errors.isNotEmpty) return Result.err(ImportFailure(errors));
 
@@ -97,15 +85,9 @@ class MockEmployeeRepository implements EmployeeRepository {
       user.role == UserRole.hr && user.companyId != null;
 
   /// Returns an Indonesian error message, or null when the draft is valid.
-  String? _validate(
-    EmployeeDraft draft,
-    AppUser requester, {
-    required Set<String> takenEmails,
-    required Set<String> takenNumbers,
-  }) {
+  String? _validate(EmployeeDraft draft, {required Set<String> takenEmails}) {
     final name = draft.name.trim();
     final email = _normalizeEmail(draft.email);
-    final number = draft.employeeNumber.trim();
 
     if (name.isEmpty) return 'Nama wajib diisi.';
     if (name.length > maxNameLength) {
@@ -115,18 +97,21 @@ class MockEmployeeRepository implements EmployeeRepository {
     if (takenEmails.contains(email) || _db.users.any((u) => u.email == email)) {
       return 'Email $email sudah dipakai.';
     }
-    if (number.isEmpty) return 'Nomor karyawan wajib diisi.';
-    if (number.length > maxEmployeeNumberLength) {
-      return 'Nomor karyawan maksimal $maxEmployeeNumberLength karakter.';
-    }
-    final numberTaken =
-        takenNumbers.contains(number) ||
-        _db.users.any(
-          (u) =>
-              u.companyId == requester.companyId && u.employeeNumber == number,
-        );
-    if (numberTaken) return 'Nomor karyawan $number sudah dipakai.';
     return null;
+  }
+
+  /// The next free number in the requester's company: the highest
+  /// existing `EMP-<n>` plus one, as EMP-001, EMP-002, ...
+  /// With Supabase this should come from a per-company counter in the
+  /// database, so two HR users adding at once never get the same number.
+  String _nextEmployeeNumber(String? companyId) {
+    final pattern = RegExp('^${RegExp.escape(employeeNumberPrefix)}(\\d+)\$');
+    var highest = 0;
+    for (final u in _db.users.where((u) => u.companyId == companyId)) {
+      final match = pattern.firstMatch(u.employeeNumber ?? '');
+      if (match != null) highest = max(highest, int.parse(match.group(1)!));
+    }
+    return '$employeeNumberPrefix${(highest + 1).toString().padLeft(3, '0')}';
   }
 
   /// Company and building always come from the HR user, never the input.
@@ -138,7 +123,7 @@ class MockEmployeeRepository implements EmployeeRepository {
       role: UserRole.employee,
       name: draft.name.trim(),
       email: _normalizeEmail(draft.email),
-      employeeNumber: draft.employeeNumber.trim(),
+      employeeNumber: _nextEmployeeNumber(requester.companyId),
     );
     final password = _generatePassword();
     _db
