@@ -18,6 +18,14 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// Android lint crashes while checking the webview_flutter_android plugin
+// (a bug in lint itself), which fails release builds. Skip the release
+// lint check ("lintVital") in every module.
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
