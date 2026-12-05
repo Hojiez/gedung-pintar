@@ -17,6 +17,7 @@ import 'data/repositories/loyalty_repository.dart';
 import 'data/repositories/order_repository.dart';
 import 'data/repositories/reward_repository.dart';
 import 'data/repositories/service_repository.dart';
+import 'models/app_user.dart';
 
 /// The root widget.
 ///
@@ -27,12 +28,16 @@ class GedungPintarApp extends StatefulWidget {
     super.key,
     required this.dependencies,
     required this.fileService,
+    this.allowedRoles,
   });
 
   final AppDependencies dependencies;
 
   /// Platform file access (web download/upload). Tests pass a fake.
   final FileService fileService;
+
+  /// Roles that may log in. Null means everyone (the web app).
+  final Set<UserRole>? allowedRoles;
 
   @override
   State<GedungPintarApp> createState() => _GedungPintarAppState();
@@ -41,6 +46,7 @@ class GedungPintarApp extends StatefulWidget {
 class _GedungPintarAppState extends State<GedungPintarApp> {
   late final SessionController _session = SessionController(
     widget.dependencies.auth,
+    allowedRoles: widget.allowedRoles,
   );
   late final GoRouter _router = createRouter(_session);
 
