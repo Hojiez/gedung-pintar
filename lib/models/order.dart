@@ -1,4 +1,17 @@
-enum OrderStatus { pending, done }
+enum OrderStatus {
+  /// Paid online (mobile app) but the payment is not confirmed yet.
+  /// No points yet.
+  awaitingPayment,
+
+  /// Paid, waiting to be handed over.
+  pending,
+
+  /// Handed over.
+  done,
+
+  /// The online payment was closed, failed or expired. No points.
+  cancelled,
+}
 
 /// One product line inside an order.
 /// The name and price are copied from the ServiceItem at order time, so
@@ -29,6 +42,7 @@ class Order {
     required this.status,
     required this.createdAt,
     required this.pointsEarned,
+    this.paymentUrl,
   });
 
   final String id;
@@ -38,8 +52,14 @@ class Order {
   final OrderStatus status;
   final DateTime createdAt;
 
-  /// Loyalty points given for this purchase.
+  /// Loyalty points for this purchase, given once it is paid.
   final int pointsEarned;
+
+  /// The Midtrans payment page, while an online payment is open.
+  final String? paymentUrl;
+
+  bool get isPaid =>
+      status == OrderStatus.pending || status == OrderStatus.done;
 
   /// Total price of the whole order in Rupiah.
   int get totalRupiah => items.fold(0, (sum, line) => sum + line.subtotal);
@@ -52,5 +72,6 @@ class Order {
     status: status ?? this.status,
     createdAt: createdAt,
     pointsEarned: pointsEarned,
+    paymentUrl: paymentUrl,
   );
 }

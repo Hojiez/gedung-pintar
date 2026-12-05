@@ -23,7 +23,9 @@ extension ServiceCategoryLabel on ServiceCategory {
 /// Indonesian label of each order status.
 extension OrderStatusLabel on OrderStatus {
   String get label => switch (this) {
+    OrderStatus.awaitingPayment => 'Belum dibayar',
     OrderStatus.pending => 'Menunggu',
     OrderStatus.done => 'Selesai',
+    OrderStatus.cancelled => 'Dibatalkan',
   };
 }

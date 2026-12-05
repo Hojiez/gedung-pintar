@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/loyalty/loyalty_rules.dart';
 import '../../../../core/result.dart';
 import '../../../../data/repositories/order_repository.dart';
+import '../../../../data/repositories/payment_repository.dart';
 import '../../../../data/repositories/service_repository.dart';
 import '../../../../models/app_user.dart';
 import '../../../../models/order.dart';
@@ -19,17 +20,20 @@ class CartLine {
 }
 
 /// State and actions for the Layanan page: catalog, cart and order history.
-/// Services are paid in Rupiah (simulated) and earn loyalty points.
+/// Services are paid in Rupiah and earn loyalty points: online through
+/// [PaymentRepository] when given (mobile app), otherwise at the counter.
 class ServicesViewModel extends ChangeNotifier {
   ServicesViewModel({
     required this.user,
     required this._services,
     required this._orders,
+    this._payments,
   });
 
   final AppUser user;
   final ServiceRepository _services;
   final OrderRepository _orders;
+  final PaymentRepository? _payments;
   bool _disposed = false;
 
   bool isLoading = false;
@@ -128,6 +132,58 @@ class ServicesViewModel extends ChangeNotifier {
     _notify();
     return result;
   }
+
+  // ---------- online payment (mobile app) ----------
+
+  /// True when services are paid online (Midtrans) instead of at the
+  /// counter.
+  bool get paysOnline => _payments != null;
+
+  /// Where the payment page goes when done (closes the payment screen).
+  String get paymentFinishUrl => _payments!.finishUrl;
+
+  /// Starts an online payment for the cart. The view then shows the
+  /// payment page and calls [finishPayment]. The cart is kept until the
+  /// payment goes through.
+  Future<Result<PaymentCheckout>> startPayment() async {
+    isPlacingOrder = true;
+    _notify();
+    final result = await _payments!.startCheckout(
+      user,
+      quantities: Map.of(_cart),
+    );
+    isPlacingOrder = false;
+    _notify();
+    return result;
+  }
+
+  /// Checks an order's payment after the payment page was closed, or
+  /// later from the history. Clears the cart once the payment is paid or
+  /// waiting (e.g. a bank transfer to finish).
+  Future<Result<OrderStatus>> finishPayment(
+    String orderId, {
+    bool fromCart = false,
+  }) async {
+    isPlacingOrder = true;
+    _notify();
+    final result = await _payments!.checkPayment(
+      user,
+      orderId,
+      cancelIfNotStarted: fromCart,
+    );
+    if (fromCart && keepsOrder(result)) _cart.clear();
+    if (await _orders.listOrders(user) case Ok(:final value)) orders = value;
+    isPlacingOrder = false;
+    _notify();
+    return result;
+  }
+
+  /// True when the payment went through or is waiting to be finished
+  /// (the order stays), false when cancelled or failed.
+  static bool keepsOrder(Result<OrderStatus> result) => switch (result) {
+    Ok(value: OrderStatus.pending || OrderStatus.awaitingPayment) => true,
+    _ => false,
+  };
 
   void _notify() {
     if (!_disposed) notifyListeners();

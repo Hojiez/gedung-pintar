@@ -11,11 +11,14 @@ import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/page_scaffold.dart';
 import '../../../../core/widgets/points_label.dart';
+import '../../../../data/repositories/payment_repository.dart';
+import '../../../../models/order.dart';
 import '../view_models/services_view_model.dart';
 import '../widgets/cart_bar.dart';
 import '../widgets/cart_panel.dart';
 import '../widgets/order_card.dart';
 import '../widgets/service_card.dart';
+import 'payment_web_view_screen.dart';
 
 /// Layanan: order services with points ("Pesan" tab) and see past orders
 /// ("Riwayat" tab).
@@ -27,6 +30,7 @@ class ServicesScreen extends StatelessWidget {
       user: context.read<SessionController>().currentUser!,
       services: context.read(),
       orders: context.read(),
+      payments: context.read<PaymentRepository?>(),
     )..load(),
     child: const ServicesScreen(),
   );
@@ -77,7 +81,11 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(AppStrings.confirmOrderBody),
+        Text(
+          vm.paysOnline
+              ? AppStrings.confirmOrderBodyOnline
+              : AppStrings.confirmOrderBody,
+        ),
         const SizedBox(height: 12),
         Text(
           Formatters.rupiah(vm.cartTotal),
@@ -89,6 +97,7 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
     ),
   );
   if (!confirmed || !context.mounted) return false;
+  if (vm.paysOnline) return _payOnline(context, vm);
 
   final result = await vm.placeOrder();
   if (!context.mounted) return false;
@@ -99,6 +108,64 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   return result is Ok;
 }
+
+/// Mobile app: pays the cart through the Midtrans payment page.
+/// Returns true when the cart was turned into an order (paid or waiting).
+Future<bool> _payOnline(BuildContext context, ServicesViewModel vm) async {
+  final started = await vm.startPayment();
+  if (!context.mounted) return false;
+  switch (started) {
+    case Err(:final failure):
+      _snack(context, failure.message);
+      return false;
+    case Ok(value: final checkout):
+      await PaymentWebViewScreen.open(
+        context,
+        paymentUrl: checkout.paymentUrl,
+        finishUrl: vm.paymentFinishUrl,
+      );
+      if (!context.mounted) return false;
+      final result = await vm.finishPayment(checkout.orderId, fromCart: true);
+      if (!context.mounted) return false;
+      _showPaymentResult(context, result);
+      return ServicesViewModel.keepsOrder(result);
+  }
+}
+
+/// Mobile app: reopens the payment page of an order still waiting for
+/// payment, then checks it again.
+Future<void> continuePayment(
+  BuildContext context,
+  ServicesViewModel vm,
+  Order order, {
+  bool openPage = true,
+}) async {
+  final url = order.paymentUrl;
+  if (openPage && url != null) {
+    await PaymentWebViewScreen.open(
+      context,
+      paymentUrl: url,
+      finishUrl: vm.paymentFinishUrl,
+    );
+    if (!context.mounted) return;
+  }
+  final result = await vm.finishPayment(order.id);
+  if (context.mounted) _showPaymentResult(context, result);
+}
+
+void _showPaymentResult(BuildContext context, Result<OrderStatus> result) {
+  _snack(context, switch (result) {
+    Ok(value: OrderStatus.pending || OrderStatus.done) =>
+      AppStrings.paymentPaid,
+    Ok(value: OrderStatus.awaitingPayment) => AppStrings.paymentWaiting,
+    Ok(value: OrderStatus.cancelled) => AppStrings.paymentCancelled,
+    Err(:final failure) => failure.message,
+  });
+}
+
+void _snack(BuildContext context, String message) =>
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
 
 class _OrderTab extends StatelessWidget {
   const _OrderTab();
@@ -231,7 +298,8 @@ class _HistoryTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final orders = context.watch<ServicesViewModel>().orders;
+    final vm = context.watch<ServicesViewModel>();
+    final orders = vm.orders;
     if (orders.isEmpty) {
       return const Align(
         alignment: Alignment.topCenter,
@@ -244,7 +312,22 @@ class _HistoryTab extends StatelessWidget {
     return ListView.separated(
       itemCount: orders.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, i) => OrderCard(order: orders[i]),
+      itemBuilder: (context, i) {
+        final order = orders[i];
+        final canPay =
+            vm.paysOnline &&
+            !vm.isPlacingOrder &&
+            order.status == OrderStatus.awaitingPayment;
+        return OrderCard(
+          order: order,
+          onContinuePayment: canPay
+              ? () => continuePayment(context, vm, order)
+              : null,
+          onCheckPayment: canPay
+              ? () => continuePayment(context, vm, order, openPage: false)
+              : null,
+        );
+      },
     );
   }
 }

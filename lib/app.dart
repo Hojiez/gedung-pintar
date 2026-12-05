@@ -15,6 +15,7 @@ import 'data/repositories/company_repository.dart';
 import 'data/repositories/employee_repository.dart';
 import 'data/repositories/loyalty_repository.dart';
 import 'data/repositories/order_repository.dart';
+import 'data/repositories/payment_repository.dart';
 import 'data/repositories/reward_repository.dart';
 import 'data/repositories/service_repository.dart';
 import 'models/app_user.dart';
@@ -77,6 +78,7 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
         Provider<OrderRepository>.value(value: deps.orders),
         Provider<AttendanceRepository>.value(value: deps.attendance),
         Provider<RewardRepository>.value(value: deps.rewards),
+        Provider<PaymentRepository?>.value(value: deps.payments),
         Provider<FileService>.value(value: widget.fileService),
         ChangeNotifierProvider.value(value: _session),
       ],

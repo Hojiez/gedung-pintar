@@ -116,6 +116,12 @@ ServiceItem serviceFromRow(Row r) => ServiceItem(
 );
 
 /// Expects the order's items embedded as `order_items`.
+/// The database spells statuses in snake_case.
+OrderStatus orderStatusFromDb(String status) => switch (status) {
+  'awaiting_payment' => OrderStatus.awaitingPayment,
+  _ => OrderStatus.values.byName(status),
+};
+
 Order orderFromRow(Row r) {
   final items = [for (final i in r['order_items'] as List) i as Row]
     ..sort((a, b) => (a['line_no'] as int).compareTo(b['line_no'] as int));
@@ -132,9 +138,10 @@ Order orderFromRow(Row r) {
           quantity: i['quantity'] as int,
         ),
     ],
-    status: OrderStatus.values.byName(r['status'] as String),
+    status: orderStatusFromDb(r['status'] as String),
     createdAt: _time(r['created_at']),
     pointsEarned: r['points_earned'] as int,
+    paymentUrl: r['payment_url'] as String?,
   );
 }
 

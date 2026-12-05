@@ -37,6 +37,13 @@ final class NotFound extends AppFailure {
   const NotFound([super.message = 'Data tidak ditemukan.']);
 }
 
+/// The payment provider could not be reached or refused the payment.
+final class PaymentFailure extends AppFailure {
+  const PaymentFailure([
+    super.message = 'Pembayaran belum tersedia. Coba lagi nanti.',
+  ]);
+}
+
 /// The input is invalid, e.g. an empty name or an empty cart.
 final class ValidationFailure extends AppFailure {
   const ValidationFailure(super.message);

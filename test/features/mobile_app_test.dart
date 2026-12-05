@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gedung_pintar/core/constants/app_strings.dart';
+import 'package:gedung_pintar/data/mock/mock_order_repository.dart';
 import 'package:gedung_pintar/data/mock/mock_seed.dart';
 import 'package:gedung_pintar/models/app_user.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,5 +51,36 @@ void main() {
     ]) {
       expect(find.text(label), findsWidgets);
     }
+  });
+
+  testWidgets('services are paid online; an unpaid order can be paid from '
+      'the history', (tester) async {
+    final db = freshDb();
+    final a1 = userById(db, 'user-emp-a1');
+    await MockOrderRepository(db)
+        .createOrder(a1, quantities: {'svc-galon': 1}, paid: false);
+
+    await pumpGedungApp(
+      tester,
+      size: phoneSize,
+      db: db,
+      allowedRoles: const {UserRole.employee},
+      onlinePayment: true,
+    );
+    await loginAs(tester, 'Karyawan Demo A1');
+    await tester.tap(find.text(AppStrings.navServices).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(AppStrings.tabHistory));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Belum dibayar'), findsOneWidget);
+    expect(find.text(AppStrings.paymentContinue), findsOneWidget);
+
+    // The mock provider says it is paid.
+    await tester.tap(find.text(AppStrings.paymentCheck));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.paymentPaid), findsOneWidget);
+    expect(find.text('Menunggu'), findsOneWidget);
+    expect(find.text(AppStrings.paymentContinue), findsNothing);
   });
 }
