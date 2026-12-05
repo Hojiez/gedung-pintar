@@ -42,4 +42,11 @@ class MockAuthRepository implements AuthRepository {
     }
     return Result.ok(user);
   }
+
+  /// Mock data lives in memory, so nothing survives a restart.
+  @override
+  Future<AppUser?> restoreSession() async => null;
+
+  @override
+  Future<void> signOut() async {}
 }

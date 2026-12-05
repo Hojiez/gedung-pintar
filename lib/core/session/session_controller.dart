@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/repositories/auth_repository.dart';
+import '../constants/app_strings.dart';
 import '../../models/app_user.dart';
 import '../result.dart';
 
@@ -9,41 +10,60 @@ import '../result.dart';
 /// Screens read [currentUser] and pass it to repositories, so every query is
 /// scoped to that user's company or building. The router listens to this
 /// object and redirects when the user logs in or out.
+///
+/// [allowedRoles] limits who may log in on this build: the mobile app is
+/// for employees only, the web app for every role.
 class SessionController extends ChangeNotifier {
-  SessionController(this._auth);
+  SessionController(this._auth, {Set<UserRole>? allowedRoles})
+    : allowedRoles = allowedRoles ?? UserRole.values.toSet();
 
   final AuthRepository _auth;
+  final Set<UserRole> allowedRoles;
   AppUser? _currentUser;
 
   AppUser? get currentUser => _currentUser;
   bool get isSignedIn => _currentUser != null;
 
-  Future<Result<AppUser>> signInAs(String userId) async {
-    final result = await _auth.signInAs(userId);
-    if (result case Ok(:final value)) {
-      _currentUser = value;
-      notifyListeners();
+  /// Picks up a login that survived a reload or app restart.
+  Future<void> restore() async {
+    final user = await _auth.restoreSession();
+    if (user == null || _currentUser != null) return;
+    if (!allowedRoles.contains(user.role)) {
+      await _auth.signOut();
+      return;
     }
-    return result;
+    _currentUser = user;
+    notifyListeners();
   }
+
+  Future<Result<AppUser>> signInAs(String userId) async =>
+      _accept(await _auth.signInAs(userId));
 
   Future<Result<AppUser>> signInWithEmail({
     required String email,
     required String password,
   }) async {
-    final result = await _auth.signInWithEmail(
-      email: email,
-      password: password,
+    return _accept(
+      await _auth.signInWithEmail(email: email, password: password),
     );
+  }
+
+  /// Logs the user in if their role may use this build.
+  Future<Result<AppUser>> _accept(Result<AppUser> result) async {
     if (result case Ok(:final value)) {
+      if (!allowedRoles.contains(value.role)) {
+        await _auth.signOut();
+        return const Result.err(PermissionDenied(AppStrings.webOnlyAccount));
+      }
       _currentUser = value;
       notifyListeners();
     }
     return result;
   }
 
-  void signOut() {
+  Future<void> signOut() async {
     _currentUser = null;
     notifyListeners();
+    await _auth.signOut();
   }
 }

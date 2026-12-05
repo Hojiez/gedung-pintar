@@ -58,6 +58,7 @@ Future<void> pumpGedungApp(
   Size size = desktopSize,
   MockDatabase? db,
   FileService? files,
+  Set<UserRole>? allowedRoles,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -66,6 +67,7 @@ Future<void> pumpGedungApp(
     GedungPintarApp(
       dependencies: AppDependencies.mock(db ?? freshDb()),
       fileService: files ?? FakeFileService(),
+      allowedRoles: allowedRoles,
     ),
   );
   await tester.pumpAndSettle();

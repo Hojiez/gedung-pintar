@@ -60,6 +60,9 @@ abstract final class AppStrings {
   static const confirmOrderBody = 'Bayar pesanan ini? (simulasi)';
   static const cancel = 'Batal';
   static const confirm = 'Ya, bayar';
+  static const webOnlyAccount =
+      'Aplikasi ini khusus karyawan. Akun HR dan Admin Gedung hanya bisa '
+      'dipakai di versi web.';
   static const orderSuccess = 'Pembayaran berhasil. Poin sudah ditambahkan.';
   static const noOrders = 'Belum ada pesanan.';
   static const noServices = 'Belum ada layanan di kategori ini.';

@@ -49,7 +49,8 @@ class LoginViewModel extends ChangeNotifier {
       case Ok(:final value):
         accounts = [
           for (final user in value)
-            DemoAccount(user: user, companyName: await _companyNameOf(user)),
+            if (_session.allowedRoles.contains(user.role))
+              DemoAccount(user: user, companyName: await _companyNameOf(user)),
         ];
     }
     isLoading = false;
