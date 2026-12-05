@@ -57,3 +57,6 @@ key.properties
 *.keystore
 google-services.json
 .vercel
+
+# Flutter SDK downloaded by the Vercel build (see vercel.json)
+/flutter/
