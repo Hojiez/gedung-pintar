@@ -225,6 +225,9 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     console.error(e);
-    return fail("Gagal memproses pembayaran. Coba lagi.", 500);
+    return json({
+      error: "Gagal memproses pembayaran. Coba lagi.",
+      detail: String(e instanceof Error ? e.message : e).slice(0, 300),
+    }, 500);
   }
 });

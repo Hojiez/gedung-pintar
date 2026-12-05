@@ -175,3 +175,8 @@ grant execute on function public.create_payment_order(uuid, jsonb),
   public.apply_payment(text, text, text)
   to service_role;
 grant execute on function public.place_order(jsonb) to authenticated;
+
+-- The Edge Function works with the service role (server only), which
+-- Supabase normally grants on every table; 0001 left it out.
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
