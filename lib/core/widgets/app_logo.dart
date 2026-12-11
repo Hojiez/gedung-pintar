@@ -15,25 +15,10 @@ class AppLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final scheme = Theme.of(context).colorScheme;
-    // On the dark sidebar: light tile; elsewhere: the primary color.
-    final tile = onDark ? palette.onHero : scheme.primary;
-    final glyph = onDark ? palette.hero : scheme.onPrimary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: tile,
-            borderRadius: BorderRadius.circular(size * 0.28),
-          ),
-          child: Icon(
-            Icons.apartment,
-            size: size * 0.6,
-            color: glyph,
-          ),
-        ),
+        Image.asset('assets/logo.png', width: size, height: size),
         SizedBox(width: size * 0.3),
         Flexible(
           child: Text(

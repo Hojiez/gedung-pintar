@@ -78,6 +78,7 @@ flutter:
   # Face model (Apache-2.0, see assets/MODEL_LICENSE.md).
   assets:
     - assets/mobilefacenet.tflite
+    - assets/logo.png
 
   # Plus Jakarta Sans, bundled so the app needs no internet for fonts.
   # License: SIL Open Font License 1.1 (assets/fonts/OFL.txt).
