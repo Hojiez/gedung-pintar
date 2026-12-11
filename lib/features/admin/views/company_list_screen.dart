@@ -12,6 +12,7 @@ import '../../../core/widgets/page_scaffold.dart';
 import '../view_models/company_list_view_model.dart';
 import '../widgets/admin_list_card.dart';
 import '../widgets/company_tile.dart';
+import '../widgets/geofence_map.dart';
 
 /// Building admin: all companies in the building, tower setup, and geofencing.
 class CompanyListScreen extends StatelessWidget {
@@ -94,6 +95,7 @@ Future<void> _editGeofence(
     text: current.radiusMeters.round().toString(),
   );
   final formKey = GlobalKey<FormState>();
+  String? locationError;
 
   final saved = await showDialog<bool>(
     context: context,
@@ -117,8 +119,14 @@ Future<void> _editGeofence(
                         onPressed: () async {
                           final pos = await createLocationService()
                               .getCurrentPosition();
-                          if (pos == null) return;
+                          if (pos == null) {
+                            setState(() => locationError =
+                                'Lokasi tidak bisa diambil. Izinkan lokasi di '
+                                'browser atau Windows, atau klik titiknya di peta.');
+                            return;
+                          }
                           setState(() {
+                            locationError = null;
                             latCtrl.text = pos.latitude.toStringAsFixed(6);
                             lngCtrl.text = pos.longitude.toStringAsFixed(6);
                           });
@@ -137,6 +145,27 @@ Future<void> _editGeofence(
                         label: const Text('Simulasi Jauh (Monas)'),
                       ),
                     ],
+                  ),
+                  if (locationError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      locationError!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  GeofenceMap(
+                    latCtrl: latCtrl,
+                    lngCtrl: lngCtrl,
+                    radiusCtrl: radCtrl,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Klik peta untuk memindahkan titik absen.',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
