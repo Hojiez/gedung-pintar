@@ -54,7 +54,9 @@ class BuildingServicesScreen extends StatelessWidget {
                   icon: Icons.storefront_outlined,
                   message: AppStrings.noBuildingServices,
                 ),
-                children: [for (final s in vm.services) ServiceTile(service: s)],
+                children: [
+                  for (final s in vm.services) ServiceTile(service: s),
+                ],
               ),
             ),
           ],

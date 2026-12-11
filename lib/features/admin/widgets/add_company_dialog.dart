@@ -104,9 +104,8 @@ Future<CompanyFormValues?> showAddCompanyDialog(
                       hintText: AppStrings.emailHint,
                     ),
                     validator: (v) =>
-                        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(
-                          (v ?? '').trim(),
-                        )
+                        RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch((v ?? '').trim())
                         ? null
                         : 'Format email tidak valid.',
                   ),

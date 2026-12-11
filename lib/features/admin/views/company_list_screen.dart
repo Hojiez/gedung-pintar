@@ -96,6 +96,7 @@ class _FloorTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: Container(
         width: 52,
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -110,15 +111,14 @@ class _FloorTile extends StatelessWidget {
           floor == null ? '–' : 'Lt $floor',
           style: TextStyle(
             fontWeight: FontWeight.w700,
-            color: companies.isEmpty ? scheme.onSurfaceVariant : scheme.onPrimary,
+            color: companies.isEmpty
+                ? scheme.onSurfaceVariant
+                : scheme.onPrimary,
           ),
         ),
       ),
       title: companies.isEmpty
-          ? Text(
-              'Kosong',
-              style: TextStyle(color: scheme.onSurfaceVariant),
-            )
+          ? Text('Kosong', style: TextStyle(color: scheme.onSurfaceVariant))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

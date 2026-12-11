@@ -74,7 +74,8 @@ Future<BuildingFormValues?> showBuildingForm(
                       contentPadding: EdgeInsets.zero,
                       controlAffinity: ListTileControlAffinity.leading,
                       value: copyCatalog,
-                      onChanged: (v) => setState(() => copyCatalog = v ?? false),
+                      onChanged: (v) =>
+                          setState(() => copyCatalog = v ?? false),
                       title: Text(
                         'Salin layanan & hadiah dari $copyCatalogFromName',
                       ),

@@ -42,6 +42,7 @@ class AdminListCard extends StatelessWidget {
               : Card(
                   child: ListView.separated(
                     shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     itemCount: children.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) => children[i],

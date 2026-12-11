@@ -71,9 +71,8 @@ class _AdjustPointsDialogState extends State<_AdjustPointsDialog> {
     final reason = _isOtherReason
         ? _customReasonController.text.trim()
         : _selectedReason;
-    Navigator.of(context).pop(
-      PointAdjustmentInput(mode: _mode, amount: amount, reason: reason),
-    );
+    Navigator.of(context)
+        .pop(PointAdjustmentInput(mode: _mode, amount: amount, reason: reason));
   }
 
   @override
@@ -154,7 +153,8 @@ class _AdjustPointsDialogState extends State<_AdjustPointsDialog> {
                       return AppStrings.invalidPointsAmount;
                     }
                     final next = switch (_mode) {
-                      PointAdjustmentMode.add => widget.employee.points + parsed,
+                      PointAdjustmentMode.add =>
+                        widget.employee.points + parsed,
                       PointAdjustmentMode.subtract =>
                         widget.employee.points - parsed,
                       PointAdjustmentMode.set => parsed,
@@ -216,10 +216,7 @@ class _AdjustPointsDialogState extends State<_AdjustPointsDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text(AppStrings.cancel),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: const Text(AppStrings.save),
-        ),
+        FilledButton(onPressed: _submit, child: const Text(AppStrings.save)),
       ],
     );
   }

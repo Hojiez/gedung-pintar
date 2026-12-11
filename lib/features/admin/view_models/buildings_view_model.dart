@@ -7,10 +7,7 @@ import '../../../models/building.dart';
 
 /// Building admin: every building they manage, and which one is active.
 class BuildingsViewModel extends ChangeNotifier {
-  BuildingsViewModel({
-    required this._session,
-    required this._buildings,
-  });
+  BuildingsViewModel({required this._session, required this._buildings});
 
   final SessionController _session;
   final BuildingRepository _buildings;

@@ -140,14 +140,11 @@ Future<void> _add(BuildContext context, BuildingsViewModel vm) async {
   );
   if (values == null) return;
   final result = await vm.create(values);
-  _show(
-    messenger,
-    switch (result) {
-      Ok(:final value) =>
-        'Gedung "${value.name}" ditambahkan dan sekarang aktif.',
-      Err(:final failure) => failure.message,
-    },
-  );
+  _show(messenger, switch (result) {
+    Ok(:final value) =>
+      'Gedung "${value.name}" ditambahkan dan sekarang aktif.',
+    Err(:final failure) => failure.message,
+  });
 }
 
 Future<void> _edit(
@@ -159,13 +156,10 @@ Future<void> _edit(
   final values = await showBuildingForm(context, initial: building);
   if (values == null) return;
   final result = await vm.update(building.id, values);
-  _show(
-    messenger,
-    switch (result) {
-      Ok() => 'Gedung diperbarui.',
-      Err(:final failure) => failure.message,
-    },
-  );
+  _show(messenger, switch (result) {
+    Ok() => 'Gedung diperbarui.',
+    Err(:final failure) => failure.message,
+  });
 }
 
 Future<void> _switch(
@@ -175,11 +169,8 @@ Future<void> _switch(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final result = await vm.switchTo(building.id);
-  _show(
-    messenger,
-    switch (result) {
-      Ok() => 'Sekarang mengelola ${building.name}.',
-      Err(:final failure) => failure.message,
-    },
-  );
+  _show(messenger, switch (result) {
+    Ok() => 'Sekarang mengelola ${building.name}.',
+    Err(:final failure) => failure.message,
+  });
 }
