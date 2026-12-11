@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/constants/app_strings.dart';
+import 'core/consent/consent_store.dart';
+import 'core/platform/face_service.dart';
 import 'core/platform/file_service.dart';
 import 'core/platform/location_service.dart';
 import 'core/router/app_router.dart';
@@ -31,6 +33,8 @@ class GedungPintarApp extends StatefulWidget {
     required this.dependencies,
     required this.fileService,
     required this.locationService,
+    required this.faceService,
+    required this.consentStore,
     this.allowedRoles,
   });
 
@@ -42,6 +46,12 @@ class GedungPintarApp extends StatefulWidget {
   /// GPS lookup for check-in. Tests pass a fake.
   final LocationService locationService;
 
+  /// Camera face check for attendance (mobile only). Tests pass a fake.
+  final FaceService faceService;
+
+  /// Remembers accepted terms. Tests pass an in-memory one.
+  final ConsentStore consentStore;
+
   /// Roles that may log in. Null means everyone (the web app).
   final Set<UserRole>? allowedRoles;
 
@@ -52,6 +62,7 @@ class GedungPintarApp extends StatefulWidget {
 class _GedungPintarAppState extends State<GedungPintarApp> {
   late final SessionController _session = SessionController(
     widget.dependencies.auth,
+    consent: widget.consentStore,
     allowedRoles: widget.allowedRoles,
   );
   late final GoRouter _router = createRouter(_session);
@@ -86,6 +97,7 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
         Provider<PaymentRepository?>.value(value: deps.payments),
         Provider<FileService>.value(value: widget.fileService),
         Provider<LocationService>.value(value: widget.locationService),
+        Provider<FaceService>.value(value: widget.faceService),
         ChangeNotifierProvider.value(value: _session),
       ],
       child: MaterialApp.router(

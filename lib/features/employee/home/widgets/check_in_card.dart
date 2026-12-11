@@ -13,12 +13,16 @@ class CheckInCard extends StatelessWidget {
     required this.isBusy,
     required this.onCheckIn,
     this.onResetDemo,
+    this.disabledReason,
   });
 
   final DateTime? checkedInAt;
   final bool isBusy;
   final VoidCallback onCheckIn;
   final VoidCallback? onResetDemo;
+
+  /// When set, check-in is unavailable here (for example on the website).
+  final String? disabledReason;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,7 @@ class CheckInCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
-        onTap: done || isBusy ? null : onCheckIn,
+        onTap: done || isBusy || disabledReason != null ? null : onCheckIn,
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -82,7 +86,7 @@ class CheckInCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          AppStrings.checkInNote,
+                          disabledReason ?? AppStrings.checkInNote,
                           style: textTheme.bodySmall?.copyWith(
                             color: AppColors.areia.withValues(alpha: 0.8),
                           ),

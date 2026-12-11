@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gedung_pintar/app.dart';
+import 'package:gedung_pintar/core/consent/consent_store.dart';
+import 'package:gedung_pintar/core/platform/face_service.dart';
 import 'package:gedung_pintar/core/platform/file_service.dart';
 import 'package:gedung_pintar/core/platform/location_service.dart';
 import 'package:gedung_pintar/core/result.dart';
@@ -57,6 +59,28 @@ class FakeLocationService implements LocationService {
       const GeoPosition(latitude: -6.2, longitude: 106.8);
 }
 
+/// A face check that always passes, so widget tests need no camera.
+class FakeFaceService implements FaceService {
+  FakeFaceService({this.supported = true, this.verifies = true});
+
+  @override
+  final bool supported;
+  final bool verifies;
+  bool deleted = false;
+
+  @override
+  Future<bool> isEnrolled(String userId) async => true;
+
+  @override
+  Future<bool> enroll(BuildContext context, String userId) async => true;
+
+  @override
+  Future<bool> verify(BuildContext context, String userId) async => verifies;
+
+  @override
+  Future<void> delete(String userId) async => deleted = true;
+}
+
 const desktopSize = Size(1280, 900);
 const phoneSize = Size(390, 844);
 
@@ -68,6 +92,8 @@ Future<void> pumpGedungApp(
   FileService? files,
   Set<UserRole>? allowedRoles,
   bool onlinePayment = false,
+  ConsentStore? consentStore,
+  FaceService? faceService,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -80,6 +106,8 @@ Future<void> pumpGedungApp(
       ),
       fileService: files ?? FakeFileService(),
       locationService: FakeLocationService(),
+      faceService: faceService ?? FakeFaceService(),
+      consentStore: consentStore ?? MemoryConsentStore(acceptedByDefault: true),
       allowedRoles: allowedRoles,
     ),
   );

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/platform/face_service.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/widgets/async_body.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -94,7 +95,12 @@ class _TopCards extends StatelessWidget {
     final checkIn = CheckInCard(
       checkedInAt: vm.todayCheckIn?.checkInAt,
       isBusy: vm.isCheckingIn,
-      onCheckIn: vm.checkIn,
+      onCheckIn: () => vm.checkIn(
+        verifyFace: () => _verifyFace(context, context.read(), vm.user.id),
+      ),
+      disabledReason: context.read<FaceService>().supported
+          ? null
+          : AppStrings.checkInWebOnly,
       onResetDemo: vm.hasCheckedInToday ? vm.resetTodayAttendance : null,
     );
     return LayoutBuilder(
@@ -118,4 +124,37 @@ class _TopCards extends StatelessWidget {
       },
     );
   }
+}
+
+/// Registers the face on the first check-in (after consent), then runs the
+/// liveness challenge and match.
+Future<bool> _verifyFace(
+  BuildContext context,
+  FaceService face,
+  String userId,
+) async {
+  if (!await face.isEnrolled(userId)) {
+    if (!context.mounted) return false;
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(AppStrings.faceConsentTitle),
+        content: const Text(AppStrings.faceConsentBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(AppStrings.faceConsentDecline),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text(AppStrings.faceConsentAgree),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !context.mounted) return false;
+    if (!await face.enroll(context, userId) || !context.mounted) return false;
+  }
+  if (!context.mounted) return false;
+  return face.verify(context, userId);
 }

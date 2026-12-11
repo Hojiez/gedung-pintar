@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/loyalty/streak.dart';
 import '../../../../core/platform/location_service.dart';
 import '../../../../core/result.dart';
@@ -70,7 +71,9 @@ class HomeViewModel extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> checkIn() async {
+  /// [verifyFace] runs after the location is known and before the check-in
+  /// is recorded; return false to stop.
+  Future<void> checkIn({Future<bool> Function()? verifyFace}) async {
     if (isCheckingIn || hasCheckedInToday) return;
     isCheckingIn = true;
     checkInError = null;
@@ -88,6 +91,13 @@ class HomeViewModel extends ChangeNotifier {
       return;
     }
     
+    if (verifyFace != null && !await verifyFace()) {
+      checkInError = const ValidationFailure(AppStrings.faceCancelled);
+      isCheckingIn = false;
+      _notify();
+      return;
+    }
+
     switch (await _attendance.checkIn(
       user,
       latitude: pos.latitude,

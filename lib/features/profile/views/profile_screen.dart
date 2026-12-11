@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_strings.dart';
 import '../../../core/constants/role_labels.dart';
+import '../../../core/platform/face_service.dart';
 import '../../../core/result.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/widgets/page_scaffold.dart';
@@ -144,6 +145,10 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (context.read<FaceService>().supported) ...[
+                  const SizedBox(height: 16),
+                  _FaceDataCard(userId: user.id),
+                ],
                 const SizedBox(height: 24),
                 OutlinedButton.icon(
                   onPressed: session.signOut,
@@ -337,6 +342,60 @@ class _DetailTile extends StatelessWidget {
       trailing: Text(
         value,
         style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+}
+
+/// Shows whether a face is registered on this phone, and lets the user
+/// delete it.
+class _FaceDataCard extends StatefulWidget {
+  const _FaceDataCard({required this.userId});
+
+  final String userId;
+
+  @override
+  State<_FaceDataCard> createState() => _FaceDataCardState();
+}
+
+class _FaceDataCardState extends State<_FaceDataCard> {
+  late Future<bool> _enrolled = context.read<FaceService>().isEnrolled(
+    widget.userId,
+  );
+
+  Future<void> _delete() async {
+    final messenger = ScaffoldMessenger.of(context);
+    await context.read<FaceService>().delete(widget.userId);
+    if (!mounted) return;
+    setState(() {
+      _enrolled = Future.value(false);
+    });
+    messenger.showSnackBar(
+      const SnackBar(content: Text(AppStrings.faceDataDeleted)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: FutureBuilder<bool>(
+        future: _enrolled,
+        builder: (context, snapshot) {
+          final enrolled = snapshot.data ?? false;
+          return ListTile(
+            leading: const Icon(Icons.face_outlined),
+            title: const Text(AppStrings.faceDataTitle),
+            subtitle: Text(
+              enrolled ? AppStrings.faceDataSaved : AppStrings.faceDataNone,
+            ),
+            trailing: enrolled
+                ? OutlinedButton(
+                    onPressed: _delete,
+                    child: const Text(AppStrings.faceDataDelete),
+                  )
+                : null,
+          );
+        },
       ),
     );
   }

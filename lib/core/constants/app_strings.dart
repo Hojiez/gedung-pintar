@@ -37,7 +37,59 @@ abstract final class AppStrings {
   static const checkInNotYet = 'Belum absen hari ini';
   static const checkedInTitle = 'Sudah Absen';
   static const checkedInAt = 'Hari ini pukul';
-  static const checkInNote = 'Verifikasi wajah & lokasi menyusul';
+  static const checkInNote = 'Lokasi & verifikasi wajah';
+  static const checkInWebOnly = 'Absen hanya lewat aplikasi HP';
+  static const faceCancelled = 'Verifikasi wajah dibatalkan atau tidak cocok.';
+
+  // Data wajah
+  static const faceConsentTitle = 'Daftarkan wajah';
+  static const faceConsentBody =
+      'Untuk absen, wajahmu perlu didaftarkan dulu.\n\n'
+      'Data wajah (angka, bukan foto) hanya disimpan di HP ini. Data ini tidak '
+      'dikirim ke server mana pun, dan bisa dihapus kapan saja di Profil.\n\n'
+      'Ini aplikasi demo. Kalau kamu tidak setuju, absen tidak bisa dilakukan.';
+  static const faceConsentAgree = 'Setuju & daftar';
+  static const faceConsentDecline = 'Tidak setuju';
+  static const faceDataTitle = 'Data wajah';
+  static const faceDataSaved = 'Tersimpan di HP ini saja';
+  static const faceDataNone = 'Belum terdaftar';
+  static const faceDataDelete = 'Hapus data wajah';
+  static const faceDataDeleted = 'Data wajah dihapus.';
+
+  // Syarat layanan
+  static const termsTitle = 'Syarat & Ketentuan';
+  static const termsAgree = 'Saya sudah membaca dan menyetujui syarat di atas.';
+  static const termsContinue = 'Lanjut';
+  static const termsDecline = 'Keluar';
+  static const termsSections = <(String, String)>[
+    (
+      'Aplikasi demo',
+      'Gedung Pintar adalah aplikasi demonstrasi. Data yang tampil adalah data '
+          'contoh dan bisa dihapus kapan saja.',
+    ),
+    (
+      'Lokasi',
+      'Saat absen, aplikasi membaca lokasimu untuk memastikan kamu berada di '
+          'dalam area gedung. Lokasi hanya dipakai untuk pengecekan itu.',
+    ),
+    (
+      'Kamera & data wajah',
+      'Absen memakai kamera untuk memverifikasi wajahmu. Data wajah berupa '
+          'angka (bukan foto) dan hanya disimpan di HP ini. Data itu tidak '
+          'dikirim ke server dan bisa dihapus di menu Profil. Kamu akan diminta '
+          'persetujuan lagi sebelum mendaftarkan wajah.',
+    ),
+    (
+      'Data akun',
+      'Nama, nomor telepon, poin, dan pesanan layananmu disimpan di server '
+          'aplikasi agar fitur poin dan layanan gedung bisa berjalan.',
+    ),
+    (
+      'Pembayaran',
+      'Pembayaran layanan di aplikasi memakai mode uji (sandbox). Tidak ada '
+          'uang sungguhan yang dipotong.',
+    ),
+  ];
   static const recentPoints = 'Riwayat poin terbaru';
   static const noTransactions = 'Belum ada riwayat poin.';
 

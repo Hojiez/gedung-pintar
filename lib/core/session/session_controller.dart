@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/repositories/auth_repository.dart';
+import '../consent/consent_store.dart';
 import '../constants/app_strings.dart';
 import '../../models/app_user.dart';
 import '../result.dart';
@@ -14,15 +15,31 @@ import '../result.dart';
 /// [allowedRoles] limits who may log in on this build: the mobile app is
 /// for employees only, the web app for every role.
 class SessionController extends ChangeNotifier {
-  SessionController(this._auth, {Set<UserRole>? allowedRoles})
-    : allowedRoles = allowedRoles ?? UserRole.values.toSet();
+  SessionController(
+    this._auth, {
+    required this._consent,
+    Set<UserRole>? allowedRoles,
+  }) : allowedRoles = allowedRoles ?? UserRole.values.toSet();
 
   final AuthRepository _auth;
+  final ConsentStore _consent;
   final Set<UserRole> allowedRoles;
   AppUser? _currentUser;
+  bool _termsAccepted = false;
 
   AppUser? get currentUser => _currentUser;
   bool get isSignedIn => _currentUser != null;
+
+  /// Whether this user accepted the terms of service on this device.
+  bool get termsAccepted => _termsAccepted;
+
+  Future<void> acceptTerms() async {
+    final user = _currentUser;
+    if (user == null) return;
+    await _consent.acceptTerms(user.id);
+    _termsAccepted = true;
+    notifyListeners();
+  }
 
   /// Picks up a login that survived a reload or app restart.
   Future<void> restore() async {
@@ -32,6 +49,7 @@ class SessionController extends ChangeNotifier {
       await _auth.signOut();
       return;
     }
+    _termsAccepted = await _consent.hasAcceptedTerms(user.id);
     _currentUser = user;
     notifyListeners();
   }
@@ -55,6 +73,7 @@ class SessionController extends ChangeNotifier {
         await _auth.signOut();
         return const Result.err(PermissionDenied(AppStrings.webOnlyAccount));
       }
+      _termsAccepted = await _consent.hasAcceptedTerms(value.id);
       _currentUser = value;
       notifyListeners();
     }
@@ -111,6 +130,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> signOut() async {
     _currentUser = null;
+    _termsAccepted = false;
     notifyListeners();
     await _auth.signOut();
   }

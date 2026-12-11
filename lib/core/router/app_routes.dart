@@ -22,6 +22,7 @@ class NavItem {
 abstract final class AppRoutes {
   static const login = '/login';
   static const changePassword = '/ganti-password';
+  static const terms = '/syarat';
 
   static const employeeHome = '/karyawan/beranda';
   static const employeeServices = '/karyawan/layanan';

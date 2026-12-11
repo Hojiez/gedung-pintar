@@ -8,6 +8,7 @@ import '../../features/admin/views/company_list_screen.dart';
 import '../../features/auth/view_models/login_view_model.dart';
 import '../../features/auth/views/change_password_screen.dart';
 import '../../features/auth/views/login_screen.dart';
+import '../../features/auth/views/terms_screen.dart';
 import '../../features/employee/home/views/home_screen.dart';
 import '../../features/employee/rewards/views/rewards_screen.dart';
 import '../../features/employee/services/views/services_screen.dart';
@@ -23,6 +24,7 @@ import 'app_routes.dart';
 ///
 /// [redirect] runs on every navigation and whenever the session changes:
 /// - not logged in -> login page
+/// - terms not accepted yet -> terms page
 /// - logged in on the login page, or on another role's URL -> own home page
 GoRouter createRouter(SessionController session) {
   return GoRouter(
@@ -33,12 +35,15 @@ GoRouter createRouter(SessionController session) {
       final location = state.matchedLocation;
       final atLogin = location == AppRoutes.login;
       final atChangePassword = location == AppRoutes.changePassword;
+      final atTerms = location == AppRoutes.terms;
 
       if (user == null) return atLogin ? null : AppRoutes.login;
+      if (!session.termsAccepted) return atTerms ? null : AppRoutes.terms;
       if (user.needsPasswordChange) {
         return atChangePassword ? null : AppRoutes.changePassword;
       }
       if (atLogin ||
+          atTerms ||
           atChangePassword ||
           !location.startsWith(AppRoutes.prefixFor(user.role))) {
         return AppRoutes.homeFor(user.role);
@@ -56,6 +61,10 @@ GoRouter createRouter(SessionController session) {
           )..load(),
           child: const LoginScreen(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.terms,
+        builder: (context, state) => const TermsScreen(),
       ),
       GoRoute(
         path: AppRoutes.changePassword,
