@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/service_labels.dart';
-import '../theme/app_colors.dart';
 import '../../models/service_item.dart';
 
-/// Small olive label with the category icon and name.
+/// Small green label with the category icon and name.
 class CategoryBadge extends StatelessWidget {
   const CategoryBadge({super.key, required this.category});
 
@@ -12,21 +11,22 @@ class CategoryBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.verde,
+        color: scheme.tertiary,
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(category.icon, size: 14, color: Colors.white),
+          Icon(category.icon, size: 14, color: scheme.onTertiary),
           const SizedBox(width: 4),
           Text(
             category.label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: scheme.onTertiary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),

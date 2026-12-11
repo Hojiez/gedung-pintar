@@ -7,7 +7,7 @@ import '../../models/app_user.dart';
 import 'sidebar_item.dart';
 import 'sidebar_user_footer.dart';
 
-/// The dark left menu shown on tablets and desktops.
+/// The deep-green left menu shown on tablets and desktops.
 class AppSidebar extends StatelessWidget {
   const AppSidebar({
     super.key,
@@ -28,9 +28,10 @@ class AppSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       width: width,
-      color: AppColors.azul,
+      color: palette.hero,
       padding: const EdgeInsets.fromLTRB(16, 28, 16, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,7 +50,7 @@ class AppSidebar extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           const Spacer(),
-          Divider(color: AppColors.areia.withValues(alpha: 0.2)),
+          Divider(color: palette.onHero.withValues(alpha: 0.2)),
           const SizedBox(height: 12),
           SidebarUserFooter(user: user, onLogout: onLogout),
         ],

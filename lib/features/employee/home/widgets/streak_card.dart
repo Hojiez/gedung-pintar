@@ -24,7 +24,10 @@ class StreakCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.local_fire_department, color: AppColors.terra),
+                Icon(
+                  Icons.local_fire_department,
+                  color: context.palette.accentText,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -45,7 +48,7 @@ class StreakCard extends StatelessWidget {
                   '${streak.weeksInRow}',
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: AppColors.terra,
+                    color: context.palette.accentText,
                     height: 1,
                   ),
                 ),
@@ -62,7 +65,7 @@ class StreakCard extends StatelessWidget {
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       decoration: BoxDecoration(
                         color: day <= streak.daysThisWeek
-                            ? AppColors.verde
+                            ? theme.colorScheme.primary
                             : theme.colorScheme.surfaceContainerHigh,
                         borderRadius: BorderRadius.circular(999),
                       ),
@@ -77,10 +80,10 @@ class StreakCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             if (streak.thisWeekComplete)
-              const Text(
+              Text(
                 AppStrings.streakDone,
                 style: TextStyle(
-                  color: AppColors.verde,
+                  color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w600,
                 ),
               )

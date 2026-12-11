@@ -13,6 +13,11 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final scheme = Theme.of(context).colorScheme;
+    // On the dark sidebar: light tile; elsewhere: the primary color.
+    final tile = onDark ? palette.onHero : scheme.primary;
+    final glyph = onDark ? palette.hero : scheme.onPrimary;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -20,13 +25,13 @@ class AppLogo extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: onDark ? AppColors.areia : AppColors.azul,
+            color: tile,
             borderRadius: BorderRadius.circular(size * 0.28),
           ),
           child: Icon(
             Icons.apartment,
             size: size * 0.6,
-            color: onDark ? AppColors.azul : AppColors.areia,
+            color: glyph,
           ),
         ),
         SizedBox(width: size * 0.3),
@@ -38,7 +43,7 @@ class AppLogo extends StatelessWidget {
             style: TextStyle(
               fontSize: size * 0.5,
               fontWeight: FontWeight.w700,
-              color: onDark ? Colors.white : AppColors.azul,
+              color: onDark ? palette.onHero : scheme.primary,
             ),
           ),
         ),

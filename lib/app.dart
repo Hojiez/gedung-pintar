@@ -10,6 +10,7 @@ import 'core/platform/location_service.dart';
 import 'core/router/app_router.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_controller.dart';
 import 'data/app_dependencies.dart';
 import 'data/repositories/attendance_repository.dart';
 import 'data/repositories/auth_repository.dart';
@@ -66,15 +67,21 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
     allowedRoles: widget.allowedRoles,
   );
   late final GoRouter _router = createRouter(_session);
+  final _theme = ThemeController();
+  // Built once, not on every rebuild.
+  final _light = buildAppTheme();
+  final _dark = buildAppTheme(brightness: Brightness.dark);
 
   @override
   void initState() {
     super.initState();
     _session.restore();
+    _theme.load();
   }
 
   @override
   void dispose() {
+    _theme.dispose();
     _router.dispose();
     _session.dispose();
     super.dispose();
@@ -99,12 +106,20 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
         Provider<LocationService>.value(value: widget.locationService),
         Provider<FaceService>.value(value: widget.faceService),
         ChangeNotifierProvider.value(value: _session),
+        ChangeNotifierProvider.value(value: _theme),
       ],
-      child: MaterialApp.router(
-        title: AppStrings.appName,
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        routerConfig: _router,
+      child: Consumer<ThemeController>(
+        builder: (context, theme, _) => MaterialApp.router(
+          title: AppStrings.appName,
+          debugShowCheckedModeBanner: false,
+          theme: _light,
+          darkTheme: _dark,
+          themeMode: theme.mode,
+          // Default 200ms fade re-lerps the whole theme and rebuilds every
+          // themed widget each frame; an instant switch is one rebuild.
+          themeAnimationStyle: AnimationStyle.noAnimation,
+          routerConfig: _router,
+        ),
       ),
     );
   }

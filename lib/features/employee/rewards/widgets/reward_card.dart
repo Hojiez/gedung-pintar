@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/format/formatters.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/points_label.dart';
 import '../../../../models/reward_item.dart';
 
@@ -43,7 +42,7 @@ class RewardCard extends StatelessWidget {
           children: [
             CircleAvatar(
               backgroundColor: theme.colorScheme.secondaryContainer,
-              foregroundColor: AppColors.terra,
+              foregroundColor: theme.colorScheme.onSecondaryContainer,
               child: Icon(reward.category.icon),
             ),
             const SizedBox(height: 12),

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gedung_pintar/core/constants/app_strings.dart';
+import 'package:gedung_pintar/core/theme/app_theme.dart';
 import 'package:gedung_pintar/data/mock/mock_database.dart';
 import 'package:gedung_pintar/data/mock/mock_order_repository.dart';
 import 'package:gedung_pintar/data/mock/mock_seed.dart';
@@ -125,6 +126,7 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildAppTheme(),
         home: Scaffold(
           body: OrderCard(
             order: order,

@@ -24,12 +24,14 @@ class RoleAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icon, color) = switch (role) {
-      UserRole.adminGedung => (Icons.apartment, AppColors.azul),
-      UserRole.hr => (Icons.groups, AppColors.terra),
-      UserRole.employee => (Icons.person, AppColors.verde),
+    final scheme = Theme.of(context).colorScheme;
+    final palette = context.palette;
+    final (icon, color, onColor) = switch (role) {
+      UserRole.adminGedung => (Icons.apartment, scheme.primary, scheme.onPrimary),
+      UserRole.hr => (Icons.groups, palette.accent, palette.onAccent),
+      UserRole.employee => (Icons.person, scheme.tertiary, scheme.onTertiary),
     };
-    final fallback = Icon(icon, color: Colors.white, size: size * 0.5);
+    final fallback = Icon(icon, color: onColor, size: size * 0.5);
     final url = avatarUrl?.trim() ?? '';
 
     return Container(
