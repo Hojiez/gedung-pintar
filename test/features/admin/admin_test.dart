@@ -343,6 +343,16 @@ void main() {
     });
   });
 
+  testWidgets('the floor list card is as tall as its rows, not the page', (
+    tester,
+  ) async {
+    await pumpGedungApp(tester); // Menara Demo: 10 floors, 900 px window
+    await loginAs(tester, 'Admin Gedung Demo');
+    final card = tester.getSize(find.byType(Card).first);
+    final rows = tester.getSize(find.byType(ListTile).first).height * 10;
+    expect(card.height, lessThan(rows + 40));
+  });
+
   testWidgets('admin pages show companies and services', (tester) async {
     await pumpGedungApp(tester);
     await loginAs(tester, 'Admin Gedung Demo');
