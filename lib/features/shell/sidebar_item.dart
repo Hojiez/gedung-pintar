@@ -18,17 +18,19 @@ class SidebarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Colors.white : AppColors.areia;
+    final palette = context.palette;
+    // Selected: amber with dark text; others: light text on the green.
+    final color = selected ? palette.onAccent : palette.onHero.withValues(alpha: 0.85);
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? AppColors.terra : Colors.transparent,
+        color: selected ? palette.accent : Colors.transparent,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
-          hoverColor: Colors.white.withValues(alpha: 0.06),
+          hoverColor: palette.onHero.withValues(alpha: 0.06),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(

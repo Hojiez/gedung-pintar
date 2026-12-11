@@ -137,16 +137,15 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final palette = context.palette;
     final (background, foreground) = switch (status) {
-      OrderStatus.awaitingPayment => (
-        const Color(0xFFFFF1CC),
-        const Color(0xFF7A5200),
-      ),
-      OrderStatus.pending => (const Color(0xFFF1DED6), AppColors.terra),
-      OrderStatus.done => (AppColors.verde, Colors.white),
+      OrderStatus.awaitingPayment => (palette.warnBg, palette.warn),
+      OrderStatus.pending => (palette.pill, palette.onPill),
+      OrderStatus.done => (scheme.tertiary, scheme.onTertiary),
       OrderStatus.cancelled => (
-        const Color(0xFFE8E8E8),
-        const Color(0xFF5F5F5F),
+        scheme.surfaceContainerHighest,
+        scheme.onSurfaceVariant,
       ),
     };
     return Container(
@@ -220,13 +219,13 @@ class _PayCountdownState extends State<_PayCountdown> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF7A5200)),
+        Icon(Icons.timer_outlined, size: 16, color: context.palette.warn),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
             text,
-            style: const TextStyle(
-              color: Color(0xFF7A5200),
+            style: TextStyle(
+              color: context.palette.warn,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/router/app_routes.dart';
+import '../../core/widgets/theme_toggle_button.dart';
 import '../../core/session/session_controller.dart';
 import 'app_sidebar.dart';
 
@@ -54,6 +55,7 @@ class AdaptiveShell extends StatelessWidget {
       appBar: AppBar(
         title: Text(items[index].label),
         actions: [
+          const ThemeToggleButton(),
           IconButton(
             tooltip: AppStrings.logout,
             icon: const Icon(Icons.logout),

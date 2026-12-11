@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/format/formatters.dart';
-import '../../../../core/theme/app_colors.dart';
 
 /// The big "Absen Masuk" button. Turns into a confirmation once checked in.
 /// Phase 1 placeholder: no face or location check yet.
@@ -27,11 +26,14 @@ class CheckInCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final checkedInAt = this.checkedInAt;
     final done = checkedInAt != null;
+    // Text on the card: readable on primary, or on tertiary once checked in.
+    final fg = done ? scheme.onTertiary : scheme.onPrimary;
 
     return Card(
-      color: done ? AppColors.verde : AppColors.azul,
+      color: done ? scheme.tertiary : scheme.primary,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
@@ -46,20 +48,20 @@ class CheckInCard extends StatelessWidget {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
+                      color: fg.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
                     child: isBusy
-                        ? const Padding(
-                            padding: EdgeInsets.all(16),
+                        ? Padding(
+                            padding: const EdgeInsets.all(16),
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              color: Colors.white,
+                              color: fg,
                             ),
                           )
                         : Icon(
                             done ? Icons.check : Icons.fingerprint,
-                            color: Colors.white,
+                            color: fg,
                             size: 30,
                           ),
                   ),
@@ -73,7 +75,7 @@ class CheckInCard extends StatelessWidget {
                               ? AppStrings.checkedInTitle
                               : AppStrings.checkInTitle,
                           style: textTheme.titleLarge?.copyWith(
-                            color: Colors.white,
+                            color: fg,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -82,13 +84,13 @@ class CheckInCard extends StatelessWidget {
                           done
                               ? '${AppStrings.checkedInAt} ${Formatters.time(checkedInAt)}'
                               : AppStrings.checkInNotYet,
-                          style: const TextStyle(color: AppColors.areia),
+                          style: TextStyle(color: fg.withValues(alpha: 0.9)),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           disabledReason ?? AppStrings.checkInNote,
                           style: textTheme.bodySmall?.copyWith(
-                            color: AppColors.areia.withValues(alpha: 0.8),
+                            color: fg.withValues(alpha: 0.8),
                           ),
                         ),
                       ],
@@ -103,8 +105,8 @@ class CheckInCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: isBusy ? null : onResetDemo,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.5)),
+                      foregroundColor: fg,
+                      side: BorderSide(color: fg.withValues(alpha: 0.5)),
                     ),
                     icon: const Icon(Icons.refresh, size: 18),
                     label: const Text(AppStrings.resetAttendanceDemo),

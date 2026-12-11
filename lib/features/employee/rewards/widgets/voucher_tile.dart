@@ -15,12 +15,13 @@ class VoucherTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return ListTile(
       onTap: onTap,
-      leading: const CircleAvatar(
-        backgroundColor: AppColors.terra,
-        foregroundColor: Colors.white,
-        child: Icon(Icons.confirmation_number_outlined),
+      leading: CircleAvatar(
+        backgroundColor: palette.accent,
+        foregroundColor: palette.onAccent,
+        child: const Icon(Icons.confirmation_number_outlined),
       ),
       title: Text(
         voucher.rewardName,
@@ -32,10 +33,10 @@ class VoucherTile extends StatelessWidget {
       ),
       trailing: SelectableText(
         voucher.voucherCode,
-        style: const TextStyle(
+        style: TextStyle(
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
-          color: AppColors.azul,
+          color: Theme.of(context).colorScheme.primary,
         ),
       ),
     );

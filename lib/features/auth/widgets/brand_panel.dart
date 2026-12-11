@@ -4,15 +4,16 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_logo.dart';
 
-/// The dark left half of the login screen on wide screens.
+/// The deep-green left half of the login screen on wide screens.
 class BrandPanel extends StatelessWidget {
   const BrandPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final palette = context.palette;
     return Container(
-      color: AppColors.azul,
+      color: palette.hero,
       padding: const EdgeInsets.all(48),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -22,7 +23,7 @@ class BrandPanel extends StatelessWidget {
           Text(
             AppStrings.tagline,
             style: textTheme.displaySmall?.copyWith(
-              color: Colors.white,
+              color: palette.onHero,
               fontWeight: FontWeight.w700,
               height: 1.15,
             ),
@@ -30,7 +31,9 @@ class BrandPanel extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             AppStrings.brandDescription,
-            style: textTheme.titleMedium?.copyWith(color: AppColors.areia),
+            style: textTheme.titleMedium?.copyWith(
+              color: palette.onHero.withValues(alpha: 0.85),
+            ),
           ),
           const SizedBox(height: 32),
           const Wrap(
@@ -52,7 +55,7 @@ class BrandPanel extends StatelessWidget {
           Text(
             AppStrings.demoNotice,
             style: textTheme.bodySmall?.copyWith(
-              color: AppColors.areia.withValues(alpha: 0.8),
+              color: palette.onHero.withValues(alpha: 0.75),
             ),
           ),
         ],
@@ -69,22 +72,23 @@ class _FeatureChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final onHero = context.palette.onHero;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: onHero.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: AppColors.areia.withValues(alpha: 0.3)),
+        border: Border.all(color: onHero.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: AppColors.areia),
+          Icon(icon, size: 18, color: onHero),
           const SizedBox(width: 8),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: onHero,
               fontWeight: FontWeight.w500,
             ),
           ),

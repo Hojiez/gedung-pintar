@@ -13,11 +13,14 @@ class TransactionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final earned = transaction.amount >= 0;
-    final color = earned ? AppColors.verde : AppColors.terra;
+    final scheme = Theme.of(context).colorScheme;
+    final palette = context.palette;
+    // Points earned in green, points spent in amber.
+    final color = earned ? scheme.primary : palette.accentText;
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: color,
-        foregroundColor: Colors.white,
+        backgroundColor: earned ? scheme.primary : palette.accent,
+        foregroundColor: earned ? scheme.onPrimary : palette.onAccent,
         child: Icon(earned ? Icons.add : Icons.remove, size: 20),
       ),
       title: Text(transaction.reason),

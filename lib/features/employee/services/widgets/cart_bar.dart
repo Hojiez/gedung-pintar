@@ -19,6 +19,7 @@ class CartBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     // Marked as a button so screen readers announce it and can press it.
     return Semantics(
       button: true,
@@ -29,7 +30,7 @@ class CartBar extends StatelessWidget {
       onTap: onOpen,
       excludeSemantics: true,
       child: Material(
-        color: AppColors.azul,
+        color: palette.hero,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -38,22 +39,22 @@ class CartBar extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
-                const Icon(Icons.shopping_bag_outlined, color: AppColors.areia),
+                Icon(Icons.shopping_bag_outlined, color: palette.onHero),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     '$count ${AppStrings.items} · ${Formatters.rupiah(total)}',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: palette.onHero,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-                const Text(
+                Text(
                   AppStrings.viewCart,
-                  style: TextStyle(color: AppColors.areia),
+                  style: TextStyle(color: palette.onHero.withValues(alpha: 0.85)),
                 ),
-                const Icon(Icons.chevron_right, color: AppColors.areia),
+                Icon(Icons.chevron_right, color: palette.onHero),
               ],
             ),
           ),

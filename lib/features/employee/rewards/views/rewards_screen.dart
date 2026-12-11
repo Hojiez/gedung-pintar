@@ -80,13 +80,14 @@ class _BalanceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.terra,
+        color: palette.accent,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: PointsLabel(points: points, color: Colors.white),
+      child: PointsLabel(points: points, color: palette.onAccent),
     );
   }
 }
@@ -145,11 +146,11 @@ Future<void> _showVoucher(
           const SizedBox(height: 16),
           SelectableText(
             voucher.voucherCode,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 34,
               fontWeight: FontWeight.w700,
               letterSpacing: 2,
-              color: AppColors.azul,
+              color: Theme.of(context).colorScheme.primary,
             ),
           ),
           const SizedBox(height: 8),

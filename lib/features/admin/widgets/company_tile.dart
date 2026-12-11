@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_strings.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../models/company.dart';
 
 /// One company in the admin's list, with the floors it occupies.
@@ -13,10 +12,10 @@ class CompanyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: const CircleAvatar(
-        backgroundColor: AppColors.azul,
-        foregroundColor: AppColors.areia,
-        child: Icon(Icons.business),
+      leading: CircleAvatar(
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+        child: const Icon(Icons.business),
       ),
       title: Text(
         company.name,
