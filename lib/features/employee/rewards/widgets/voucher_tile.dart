@@ -6,13 +6,17 @@ import '../../../../models/reward_redemption.dart';
 
 /// One voucher the user owns, with its code.
 class VoucherTile extends StatelessWidget {
-  const VoucherTile({super.key, required this.voucher});
+  const VoucherTile({super.key, required this.voucher, this.onTap});
 
   final RewardRedemption voucher;
+
+  /// Opens the voucher in full.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      onTap: onTap,
       leading: const CircleAvatar(
         backgroundColor: AppColors.terra,
         foregroundColor: Colors.white,

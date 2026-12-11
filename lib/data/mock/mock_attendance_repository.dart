@@ -120,7 +120,9 @@ class MockAttendanceRepository implements AttendanceRepository {
     String employeeId,
   ) async {
     await _db.simulateLatency();
-    if (requester.role != UserRole.hr || requester.companyId == null) {
+    // HR for their company's employees, or an employee for themselves (demo).
+    final isHr = requester.role == UserRole.hr && requester.companyId != null;
+    if (!isHr && requester.id != employeeId) {
       return const Result.err(PermissionDenied());
     }
     final now = _db.now();

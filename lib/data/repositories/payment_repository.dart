@@ -1,3 +1,4 @@
+import '../../core/delivery/delivery_rules.dart';
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/order.dart';
@@ -25,7 +26,16 @@ abstract interface class PaymentRepository {
   Future<Result<PaymentCheckout>> startCheckout(
     AppUser requester, {
     required Map<String, int> quantities,
+    DeliveryChoice? delivery,
   });
+
+  /// Opens a fresh payment page for an order that is still waiting for
+  /// payment, so the buyer can pick another payment method. The order keeps
+  /// its original deadline ([Order.paymentWindow]).
+  Future<Result<PaymentCheckout>> changeMethod(
+    AppUser requester,
+    String orderId,
+  );
 
   /// Asks the payment provider how the order's payment stands and returns
   /// the order's new status: [OrderStatus.pending] once paid (points

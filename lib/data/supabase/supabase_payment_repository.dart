@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/delivery/delivery_rules.dart';
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/order.dart';
@@ -23,6 +24,7 @@ class SupabasePaymentRepository implements PaymentRepository {
   Future<Result<PaymentCheckout>> startCheckout(
     AppUser requester, {
     required Map<String, int> quantities,
+    DeliveryChoice? delivery,
   }) async {
     if (quantities.isEmpty) {
       return const Result.err(ValidationFailure('Keranjang masih kosong.'));
@@ -34,6 +36,7 @@ class SupabasePaymentRepository implements PaymentRepository {
           for (final MapEntry(key: id, value: quantity) in quantities.entries)
             {'service_id': id, 'quantity': quantity},
         ],
+        if (delivery != null) 'delivery': delivery.toJson(),
       },
       (data) => PaymentCheckout(
         orderId: '${data['order_id']}',
@@ -41,6 +44,18 @@ class SupabasePaymentRepository implements PaymentRepository {
       ),
     );
   }
+
+  @override
+  Future<Result<PaymentCheckout>> changeMethod(
+    AppUser requester,
+    String orderId,
+  ) => _call(
+    {'action': 'change_method', 'order_id': int.tryParse(orderId) ?? orderId},
+    (data) => PaymentCheckout(
+      orderId: '${data['order_id']}',
+      paymentUrl: data['payment_url'] as String,
+    ),
+  );
 
   @override
   Future<Result<OrderStatus>> checkPayment(

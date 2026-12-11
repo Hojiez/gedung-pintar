@@ -78,4 +78,30 @@ void main() {
       vm.dispose();
     },
   );
+
+  test('resetting the day\'s attendance takes it off the streak again', () async {
+    var now = DateTime(2026, 2, 2, 8); // Monday
+    final db = seedDemoData(MockDatabase(clock: () => now));
+    final employee = userById(db, 'user-emp-a1');
+    final attendance = MockAttendanceRepository(db);
+    for (var d = 0; d < 4; d++) {
+      attendance.recordCheckIn(employee, DateTime(2026, 2, 2 + d, 8));
+    }
+    now = DateTime(2026, 2, 6, 8); // Friday
+    final vm = HomeViewModel(
+      user: employee,
+      loyalty: MockLoyaltyRepository(db),
+      attendance: attendance,
+      companies: MockCompanyRepository(db),
+      location: FakeLocationService(),
+      clock: () => now,
+    );
+    await vm.load();
+    await vm.checkIn();
+    expect(vm.streak?.daysThisWeek, 5);
+
+    await vm.resetTodayAttendance();
+    expect(vm.streak?.daysThisWeek, 4);
+    vm.dispose();
+  });
 }

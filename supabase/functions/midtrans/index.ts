@@ -9,6 +9,9 @@
 //     -> {order_id, payment_url, finish_url}
 //   {action:"status", order_id, cancel_if_not_started?}   (logged-in user)
 //     -> {order_id, status}
+//   {action:"change_method", order_id}                    (logged-in user)
+//     -> {order_id, payment_url, finish_url}   a fresh payment page, so the
+//        buyer can pick another payment method (same 10 minute deadline)
 //   Midtrans notification (webhook): set the Payment Notification URL in
 //   the Midtrans dashboard to  https://<project>.supabase.co/functions/v1/midtrans
 //
@@ -29,6 +32,10 @@ const API_URL = PRODUCTION
 // Snap sends the buyer here when done. The app watches for this address
 // and closes the payment screen; the page itself is never loaded.
 const FINISH_URL = "https://gedung-pintar.vercel.app/pembayaran-selesai";
+
+// An unpaid order is cancelled this long after it was created. Must match
+// Order.paymentWindow in the app.
+const PAYMENT_WINDOW_MIN = 10;
 
 const admin = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -55,7 +62,7 @@ type Result = "paid" | "pending" | "failed";
 // (the buyer has not picked a payment method).
 async function midtransStatus(
   ref: string,
-): Promise<{ result: Result; type: string | null } | null> {
+): Promise<{ result: Result; type: string | null; raw: string } | null> {
   const res = await fetch(`${API_URL}/v2/${encodeURIComponent(ref)}/status`, {
     headers: midtransHeaders(),
   });
@@ -68,19 +75,19 @@ async function midtransStatus(
   const type = body.payment_type ?? null;
   switch (body.transaction_status) {
     case "settlement":
-      return { result: "paid", type };
+      return { result: "paid", type, raw: body.transaction_status };
     case "capture":
-      return { result: body.fraud_status === "challenge" ? "pending" : "paid", type };
+      return { result: body.fraud_status === "challenge" ? "pending" : "paid", type, raw: body.transaction_status };
     case "pending":
     case "authorize":
-      return { result: "pending", type };
+      return { result: "pending", type, raw: body.transaction_status };
     case "deny":
     case "cancel":
     case "expire":
     case "failure":
-      return { result: "failed", type };
+      return { result: "failed", type, raw: body.transaction_status };
     default: // refund, chargeback...: leave the order as it is
-      return { result: "pending", type };
+      return { result: "pending", type, raw: body.transaction_status };
   }
 }
 
@@ -111,16 +118,17 @@ async function currentUser(req: Request) {
   return data.user ?? null;
 }
 
-async function checkout(userId: string, items: unknown) {
+async function checkout(userId: string, items: unknown, delivery: unknown) {
   const { data: orderId, error } = await admin.rpc("create_payment_order", {
     p_user: userId,
     p_items: items,
+    p_delivery: delivery ?? null,
   });
   if (error) return fail(error.message);
 
   const { data: order, error: readError } = await admin
     .from("orders")
-    .select("id, payment_ref, total_rupiah, order_items(line_no, name, price_rupiah, quantity)")
+    .select("id, payment_ref, total_rupiah, delivery_fee, order_items(line_no, name, price_rupiah, quantity)")
     .eq("id", orderId)
     .single();
   if (readError) throw new Error(readError.message);
@@ -130,35 +138,10 @@ async function checkout(userId: string, items: unknown) {
     .eq("id", userId)
     .single();
 
-  const res = await fetch(SNAP_URL, {
-    method: "POST",
-    headers: midtransHeaders(),
-    body: JSON.stringify({
-      transaction_details: {
-        order_id: order.payment_ref,
-        gross_amount: order.total_rupiah,
-      },
-      item_details: order.order_items
-        .sort((a: { line_no: number }, b: { line_no: number }) => a.line_no - b.line_no)
-        .map((i: { line_no: number; name: string; price_rupiah: number; quantity: number }) => ({
-          id: String(i.line_no),
-          name: i.name.slice(0, 50),
-          price: i.price_rupiah,
-          quantity: i.quantity,
-        })),
-      customer_details: {
-        first_name: (profile?.name ?? "").slice(0, 255),
-        email: profile?.email ?? undefined,
-      },
-      callbacks: { finish: FINISH_URL },
-    }),
-  });
-  const snap = await res.json().catch(() => ({}));
-  if (!res.ok || !snap.redirect_url) {
+  const snap = await createSnap(order, profile, order.payment_ref, PAYMENT_WINDOW_MIN);
+  if (snap instanceof Response) {
     await applyPayment(order.payment_ref, "failed", null);
-    const why = (snap.error_messages ?? []).join(", ") || `HTTP ${res.status}`;
-    console.error("Snap error", res.status, JSON.stringify(snap));
-    return fail(`Midtrans menolak pembayaran: ${why}`, 502);
+    return snap;
   }
   await admin.from("orders").update({ payment_url: snap.redirect_url }).eq("id", orderId);
   return json({
@@ -168,10 +151,83 @@ async function checkout(userId: string, items: unknown) {
   });
 }
 
+type SnapOrder = {
+  total_rupiah: number;
+  delivery_fee: number;
+  order_items: { line_no: number; name: string; price_rupiah: number; quantity: number }[];
+};
+
+// Opens a Snap payment page for [ref]; it expires after [minutes].
+// Returns the Snap reply, or an error Response.
+async function createSnap(
+  order: SnapOrder,
+  profile: { name?: string | null; email?: string | null } | null,
+  ref: string,
+  minutes: number,
+): Promise<{ redirect_url: string } | Response> {
+  const res = await fetch(SNAP_URL, {
+    method: "POST",
+    headers: midtransHeaders(),
+    body: JSON.stringify({
+      transaction_details: { order_id: ref, gross_amount: order.total_rupiah },
+      // The lines must add up to gross_amount, so the instant fee is a line too.
+      item_details: [
+        ...[...order.order_items]
+          .sort((a, b) => a.line_no - b.line_no)
+          .map((i) => ({
+            id: String(i.line_no),
+            name: i.name.slice(0, 50),
+            price: i.price_rupiah,
+            quantity: i.quantity,
+          })),
+        ...(order.delivery_fee > 0
+          ? [{ id: "delivery", name: "Biaya Pengiriman Instan", price: order.delivery_fee, quantity: 1 }]
+          : []),
+      ],
+      customer_details: {
+        first_name: (profile?.name ?? "").slice(0, 255),
+        email: profile?.email ?? undefined,
+      },
+      callbacks: { finish: FINISH_URL },
+      expiry: { unit: "minutes", duration: minutes },
+    }),
+  });
+  const snap = await res.json().catch(() => ({}));
+  if (!res.ok || !snap.redirect_url) {
+    const why = (snap.error_messages ?? []).join(", ") || `HTTP ${res.status}`;
+    console.error("Snap error", res.status, JSON.stringify(snap));
+    return fail(`Midtrans menolak pembayaran: ${why}`, 502);
+  }
+  return snap;
+}
+
+// Closes an unpaid Midtrans transaction so it can no longer be paid. Tries
+// "expire" first, then "cancel": which one Midtrans accepts depends on the
+// payment type (QRIS and e-wallets differ from bank transfers).
+// ok is true when it is closed (or never existed); why is Midtrans' reason.
+async function closeAtMidtrans(ref: string): Promise<{ ok: boolean; why: string }> {
+  let why = "";
+  for (const action of ["expire", "cancel"]) {
+    const res = await fetch(`${API_URL}/v2/${encodeURIComponent(ref)}/${action}`, {
+      method: "POST",
+      headers: midtransHeaders(),
+    });
+    const body = await res.json().catch(() => ({}));
+    const code = String(body.status_code ?? res.status);
+    if (code === "200" || code === "404") return { ok: true, why: "" };
+    why += `${why ? "; " : ""}${action} ${code}`;
+    console.error("Midtrans close failed", ref, action, code, body.status_message);
+  }
+  return { ok: false, why };
+}
+
+const minutesLeft = (createdAt: string) =>
+  (new Date(createdAt).getTime() + PAYMENT_WINDOW_MIN * 60_000 - Date.now()) / 60_000;
+
 async function status(userId: string, orderId: unknown, cancelIfNotStarted: boolean) {
   const { data: order } = await admin
     .from("orders")
-    .select("id, status, payment_ref")
+    .select("id, status, payment_ref, created_at")
     .eq("id", Number(orderId))
     .eq("user_id", userId)
     .maybeSingle();
@@ -180,9 +236,62 @@ async function status(userId: string, orderId: unknown, cancelIfNotStarted: bool
     return json({ order_id: order.id, status: order.status });
   }
   const now = await midtransStatus(order.payment_ref);
-  const result: Result = now?.result ?? (cancelIfNotStarted ? "failed" : "pending");
+  let result: Result = now?.result ?? (cancelIfNotStarted ? "failed" : "pending");
+  // Past the deadline and still unpaid: close it at Midtrans and cancel.
+  if (result !== "paid" && minutesLeft(order.created_at) <= 0) {
+    await closeAtMidtrans(order.payment_ref);
+    result = "failed";
+  }
   const newStatus = await applyPayment(order.payment_ref, result, now?.type ?? null);
   return json({ order_id: order.id, status: newStatus });
+}
+
+async function changeMethod(userId: string, orderId: unknown) {
+  const { data: order } = await admin
+    .from("orders")
+    .select("id, status, payment_ref, created_at, total_rupiah, delivery_fee, order_items(line_no, name, price_rupiah, quantity)")
+    .eq("id", Number(orderId))
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!order) return fail("Pesanan tidak ditemukan.", 404);
+  if (order.status !== "awaiting_payment" || !order.payment_ref) {
+    return fail("Pesanan ini tidak sedang menunggu pembayaran.", 409);
+  }
+  const left = minutesLeft(order.created_at);
+  if (left <= 0) return fail("Waktu pembayaran sudah habis.", 409);
+
+  const now = await midtransStatus(order.payment_ref);
+  if (now?.result === "paid") {
+    await applyPayment(order.payment_ref, "paid", now.type);
+    return fail("Pesanan ini sudah dibayar.", 409);
+  }
+  // Close the old payment first, so it cannot be paid under the old reference.
+  // A payment Midtrans already closed (expired, cancelled, denied) needs no closing.
+  if (now && now.result !== "failed") {
+    const closed = await closeAtMidtrans(order.payment_ref);
+    if (!closed.ok) {
+      return fail(
+        `Pembayaran sebelumnya belum bisa ditutup (status ${now.raw}, ${now.type ?? "-"}; ${closed.why}).`,
+        409,
+      );
+    }
+  }
+
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const suffix = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => alphabet[b % alphabet.length]).join("");
+  const ref = `GP-${order.id}-${suffix}`;
+  const { data: profile } = await admin.from("profiles").select("name, email").eq("id", userId).single();
+
+  // shortcut: Snap takes whole minutes, so the new page may outlive the
+  // 10 minutes by under a minute; status() still cancels at the deadline.
+  const snap = await createSnap(order, profile, ref, Math.max(1, Math.ceil(left)));
+  if (snap instanceof Response) return snap;
+  const { error } = await admin
+    .from("orders")
+    .update({ payment_ref: ref, payment_url: snap.redirect_url })
+    .eq("id", order.id);
+  if (error) throw new Error(error.message);
+  return json({ order_id: order.id, payment_url: snap.redirect_url, finish_url: FINISH_URL });
 }
 
 // Midtrans webhook. The signature proves it came from Midtrans; the status
@@ -217,9 +326,11 @@ Deno.serve(async (req) => {
     if (!user) return fail("Silakan masuk lagi.", 401);
     switch (body.action) {
       case "checkout":
-        return await checkout(user.id, body.items);
+        return await checkout(user.id, body.items, body.delivery);
       case "status":
         return await status(user.id, body.order_id, body.cancel_if_not_started === true);
+      case "change_method":
+        return await changeMethod(user.id, body.order_id);
       default:
         return fail("Aksi tidak dikenal.");
     }

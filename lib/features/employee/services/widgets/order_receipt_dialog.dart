@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/delivery/delivery_rules.dart';
 import '../../../../core/format/formatters.dart';
 import '../../../../core/widgets/points_label.dart';
 import '../../../../models/order.dart';
@@ -14,6 +15,12 @@ Future<void> showOrderReceiptDialog(
   required String deliveryFloor,
   bool isHistoryView = false,
 }) {
+  final schedule = switch (order.deliveryMode) {
+    DeliveryMode.instant => AppStrings.deliveryInstantReceipt,
+    DeliveryMode.regular when order.deliverySlot != null =>
+      '${Formatters.slot(order.deliverySlot!)} WIB',
+    _ => null,
+  };
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
@@ -45,7 +52,9 @@ Future<void> showOrderReceiptDialog(
                   fontSize: 12,
                 ),
               ),
-              if (!isHistoryView || (recipientName.isNotEmpty && deliveryFloor.isNotEmpty)) ...[
+              if (!isHistoryView ||
+                  (recipientName.isNotEmpty && deliveryFloor.isNotEmpty) ||
+                  schedule != null) ...[
                 const Divider(height: 20),
                 const Text(
                   'Alamat & Jadwal Pengiriman',
@@ -54,7 +63,7 @@ Future<void> showOrderReceiptDialog(
                 const SizedBox(height: 4),
                 if (recipientName.isNotEmpty) Text('$recipientName${recipientPhone.isNotEmpty ? ' · $recipientPhone' : ''}'),
                 if (deliveryFloor.isNotEmpty) Text('Lantai $deliveryFloor (Drop Point)'),
-                const Text('Jadwal: 11.00 – 12.00 WIB'),
+                if (schedule != null) Text('Jadwal: $schedule'),
               ],
               const Divider(height: 20),
               const Text(
@@ -71,6 +80,16 @@ Future<void> showOrderReceiptDialog(
                         child: Text('${item.name} × ${item.quantity}'),
                       ),
                       Text(Formatters.rupiah(item.subtotal)),
+                    ],
+                  ),
+                ),
+              if (order.deliveryFee > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Row(
+                    children: [
+                      const Expanded(child: Text(AppStrings.deliveryFeeLabel)),
+                      Text(Formatters.rupiah(order.deliveryFee)),
                     ],
                   ),
                 ),

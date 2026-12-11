@@ -2,22 +2,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/delivery/delivery_rules.dart';
 import '../../../../core/constants/service_labels.dart';
-import '../../../../core/format/formatters.dart';
 import '../../../../core/result.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/widgets/async_body.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/page_scaffold.dart';
-import '../../../../core/widgets/points_label.dart';
 import '../../../../data/repositories/payment_repository.dart';
 import '../../../../models/order.dart';
+import '../../../../data/repositories/company_repository.dart';
 import '../view_models/services_view_model.dart';
 import '../widgets/cart_bar.dart';
 import '../widgets/cart_panel.dart';
 import '../widgets/order_card.dart';
 import '../widgets/order_receipt_dialog.dart';
 import '../widgets/service_card.dart';
+import 'order_confirm_screen.dart';
 import 'payment_web_view_screen.dart';
 
 /// Layanan: order services with points ("Pesan" tab) and see past orders
@@ -78,91 +79,44 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
   final nameCtrl = TextEditingController(text: vm.user.name);
   final phoneCtrl = TextEditingController(text: vm.user.phone ?? '');
   final floorCtrl = TextEditingController(text: '1');
+  final choice = ValueNotifier<DeliveryChoice?>(null);
+  // The delivery floor is one of the floors of the buyer's company.
+  final company = switch (await context.read<CompanyRepository>().getMyCompany(
+    vm.user,
+  )) {
+    Ok(:final value) => value,
+    Err() => null,
+  };
+  final floors = (company?.floors.isNotEmpty ?? false) ? company!.floors : [1];
+  floorCtrl.text = '${floors.first}';
+  final today = DateTime.now();
+  final load = await vm.deliveryLoad(
+    today,
+    today.add(const Duration(days: 14)),
+  );
+  if (!context.mounted) return false;
 
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text(AppStrings.confirmOrderTitle),
-      content: SizedBox(
-        width: 400,
-        child: Form(
-          key: formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  vm.paysOnline
-                      ? AppStrings.confirmOrderBodyOnline
-                      : AppStrings.confirmOrderBody,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Jadwal pengiriman: 11.00 – 12.00 WIB (drop point per lantai).',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Nama penerima'),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? 'Nama penerima wajib diisi.'
-                      : null,
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'No. HP'),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? 'No. HP wajib diisi.'
-                      : null,
-                ),
-                const SizedBox(height: 10),
-                TextFormField(
-                  controller: floorCtrl,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Lantai'),
-                  validator: (v) => int.tryParse((v ?? '').trim()) == null
-                      ? 'Masukkan nomor lantai.'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  Formatters.rupiah(vm.cartTotal),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 18,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                PointsLabel(points: vm.pointsToEarn, prefix: '+'),
-              ],
-            ),
-          ),
-        ),
+  final confirmed = await Navigator.of(context, rootNavigator: true).push<bool>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => OrderConfirmScreen(
+        vm: vm,
+        formKey: formKey,
+        nameCtrl: nameCtrl,
+        phoneCtrl: phoneCtrl,
+        floorCtrl: floorCtrl,
+        load: load,
+        floors: floors,
+        choice: choice,
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text(AppStrings.cancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (formKey.currentState?.validate() ?? false) {
-              Navigator.of(context).pop(true);
-            }
-          },
-          child: const Text(AppStrings.confirm),
-        ),
-      ],
     ),
   );
+  final delivery = choice.value;
+  choice.dispose();
   if (confirmed != true || !context.mounted) return false;
-  if (vm.paysOnline) return _payOnline(context, vm);
+  if (vm.paysOnline) return _payOnline(context, vm, delivery);
 
-  final result = await vm.placeOrder();
+  final result = await vm.placeOrder(delivery: delivery);
   if (!context.mounted) return false;
   switch (result) {
     case Ok(:final value):
@@ -184,8 +138,12 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
 
 /// Mobile app: pays the cart through the Midtrans payment page.
 /// Returns true when the cart was turned into an order (paid or waiting).
-Future<bool> _payOnline(BuildContext context, ServicesViewModel vm) async {
-  final started = await vm.startPayment();
+Future<bool> _payOnline(
+  BuildContext context,
+  ServicesViewModel vm,
+  DeliveryChoice? delivery,
+) async {
+  final started = await vm.startPayment(delivery: delivery);
   if (!context.mounted) return false;
   switch (started) {
     case Err(:final failure):
@@ -202,6 +160,29 @@ Future<bool> _payOnline(BuildContext context, ServicesViewModel vm) async {
       if (!context.mounted) return false;
       _showPaymentResult(context, result);
       return ServicesViewModel.keepsOrder(result);
+  }
+}
+
+/// Mobile app: opens a new payment page so the buyer can pick another
+/// payment method, then checks the payment.
+Future<void> changePaymentMethod(
+  BuildContext context,
+  ServicesViewModel vm,
+  Order order,
+) async {
+  switch (await vm.changePaymentMethod(order.id)) {
+    case Ok(:final value):
+      if (!context.mounted) return;
+      await PaymentWebViewScreen.open(
+        context,
+        paymentUrl: value.paymentUrl,
+        finishUrl: vm.paymentFinishUrl,
+      );
+      if (!context.mounted) return;
+      final result = await vm.finishPayment(order.id);
+      if (context.mounted) _showPaymentResult(context, result);
+    case Err(:final failure):
+      if (context.mounted) _snack(context, failure.message);
   }
 }
 
@@ -398,6 +379,13 @@ class _HistoryTab extends StatelessWidget {
               : null,
           onCheckPayment: canPay
               ? () => continuePayment(context, vm, order, openPage: false)
+              : null,
+          onChangeMethod: canPay
+              ? () => changePaymentMethod(context, vm, order)
+              : null,
+          // Past the deadline: the server cancels it when checked.
+          onExpired: order.status == OrderStatus.awaitingPayment
+              ? () => vm.finishPayment(order.id)
               : null,
           onViewReceipt: order.isPaid
               ? () => _showReceipt(context, order)

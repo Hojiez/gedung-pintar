@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/format/formatters.dart';
 import '../../../../core/result.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -119,20 +120,33 @@ Future<void> _redeem(BuildContext context, RewardItem reward) async {
   }
 }
 
-Future<void> _showVoucher(BuildContext context, RewardRedemption voucher) {
+Future<void> _showVoucher(
+  BuildContext context,
+  RewardRedemption voucher, {
+  String title = AppStrings.voucherTitle,
+}) {
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text(AppStrings.voucherTitle),
+      title: Text(title),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(voucher.rewardName),
+          Text(
+            voucher.rewardName,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            Formatters.dateTime(voucher.createdAt),
+            style: const TextStyle(fontSize: 12),
+          ),
           const SizedBox(height: 16),
           SelectableText(
             voucher.voucherCode,
             style: const TextStyle(
-              fontSize: 28,
+              fontSize: 34,
               fontWeight: FontWeight.w700,
               letterSpacing: 2,
               color: AppColors.azul,
@@ -208,7 +222,14 @@ class _VouchersTab extends StatelessWidget {
         shrinkWrap: true,
         itemCount: vouchers.length,
         separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (context, i) => VoucherTile(voucher: vouchers[i]),
+        itemBuilder: (context, i) => VoucherTile(
+          voucher: vouchers[i],
+          onTap: () => _showVoucher(
+            context,
+            vouchers[i],
+            title: AppStrings.voucherDetailTitle,
+          ),
+        ),
       ),
     );
   }

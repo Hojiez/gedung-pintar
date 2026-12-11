@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/delivery/delivery_rules.dart';
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/attendance_record.dart';
@@ -149,6 +150,11 @@ Order orderFromRow(Row r) {
     createdAt: _time(r['created_at']),
     pointsEarned: r['points_earned'] as int,
     paymentUrl: r['payment_url'] as String?,
+    deliveryMode: DeliveryMode.values.byName(
+      (r['delivery_mode'] as String?) ?? 'regular',
+    ),
+    deliverySlot: r['delivery_slot'] == null ? null : _time(r['delivery_slot']),
+    deliveryFee: (r['delivery_fee'] as int?) ?? 0,
   );
 }
 

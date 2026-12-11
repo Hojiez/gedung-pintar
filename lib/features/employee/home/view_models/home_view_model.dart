@@ -122,10 +122,22 @@ class HomeViewModel extends ChangeNotifier {
       case Ok():
         todayCheckIn = null;
         checkInError = null;
+        await _loadStreak(); // today no longer counts toward the week
       case Err(:final failure):
         checkInError = failure;
     }
     isCheckingIn = false;
+    _notify();
+  }
+
+  /// Reloads check-in, streak and points without the loading spinner (pull
+  /// to refresh), e.g. after HR reset this user's attendance.
+  Future<void> refresh() async {
+    await Future.wait([
+      _loadPoints(notify: false),
+      _loadTodayCheckIn(),
+      _loadStreak(),
+    ]);
     _notify();
   }
 

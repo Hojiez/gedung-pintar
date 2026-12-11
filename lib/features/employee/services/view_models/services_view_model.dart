@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/delivery/delivery_rules.dart';
 import '../../../../core/loyalty/loyalty_rules.dart';
 import '../../../../core/result.dart';
 import '../../../../data/repositories/order_repository.dart';
@@ -119,11 +120,22 @@ class ServicesViewModel extends ChangeNotifier {
     _notify();
   }
 
+  /// How full the delivery slots are. If it cannot be loaded, nothing is
+  /// shown as full; the database still checks when the order is placed.
+  Future<DeliveryLoad> deliveryLoad(DateTime from, DateTime to) async {
+    final result = await _orders.deliveryLoad(user, from: from, to: to);
+    return result is Ok<DeliveryLoad> ? result.value : const DeliveryLoad();
+  }
+
   /// Pays for the cart (simulated) as one order. The view shows the result.
-  Future<Result<Order>> placeOrder() async {
+  Future<Result<Order>> placeOrder({DeliveryChoice? delivery}) async {
     isPlacingOrder = true;
     _notify();
-    final result = await _orders.placeOrder(user, quantities: Map.of(_cart));
+    final result = await _orders.placeOrder(
+      user,
+      quantities: Map.of(_cart),
+      delivery: delivery,
+    );
     if (result is Ok) {
       _cart.clear();
       if (await _orders.listOrders(user) case Ok(:final value)) orders = value;
@@ -145,13 +157,26 @@ class ServicesViewModel extends ChangeNotifier {
   /// Starts an online payment for the cart. The view then shows the
   /// payment page and calls [finishPayment]. The cart is kept until the
   /// payment goes through.
-  Future<Result<PaymentCheckout>> startPayment() async {
+  Future<Result<PaymentCheckout>> startPayment({DeliveryChoice? delivery}) async {
     isPlacingOrder = true;
     _notify();
     final result = await _payments!.startCheckout(
       user,
       quantities: Map.of(_cart),
+      delivery: delivery,
     );
+    isPlacingOrder = false;
+    _notify();
+    return result;
+  }
+
+  /// Opens a fresh payment page for an order still waiting for payment, to
+  /// pick another payment method. The view then shows the page and calls
+  /// [finishPayment].
+  Future<Result<PaymentCheckout>> changePaymentMethod(String orderId) async {
+    isPlacingOrder = true;
+    _notify();
+    final result = await _payments!.changeMethod(user, orderId);
     isPlacingOrder = false;
     _notify();
     return result;

@@ -1,3 +1,4 @@
+import '../../core/delivery/delivery_rules.dart';
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/order.dart';
@@ -22,11 +23,13 @@ class MockPaymentRepository implements PaymentRepository {
   Future<Result<PaymentCheckout>> startCheckout(
     AppUser requester, {
     required Map<String, int> quantities,
+    DeliveryChoice? delivery,
   }) async {
     final result = await _orders.createOrder(
       requester,
       quantities: quantities,
       paid: false,
+      delivery: delivery,
     );
     return switch (result) {
       Ok(value: final order) => Result.ok(
@@ -34,6 +37,20 @@ class MockPaymentRepository implements PaymentRepository {
       ),
       Err(:final failure) => Result.err(failure),
     };
+  }
+
+  @override
+  Future<Result<PaymentCheckout>> changeMethod(
+    AppUser requester,
+    String orderId,
+  ) async {
+    final order = _orders.byId(orderId);
+    if (order == null || order.status != OrderStatus.awaitingPayment) {
+      return const Result.err(NotFound('Pesanan tidak sedang menunggu bayar.'));
+    }
+    return Result.ok(
+      PaymentCheckout(orderId: order.id, paymentUrl: order.paymentUrl!),
+    );
   }
 
   @override

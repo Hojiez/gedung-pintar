@@ -111,6 +111,21 @@ abstract final class AppStrings {
   static const placeOrder = 'Bayar';
   static const viewCart = 'Lihat keranjang';
   static const items = 'item';
+  // Pengiriman
+  static const deliveryTitle = 'Pengiriman';
+  static const deliveryRegular = 'Reguler';
+  static const deliveryRegularHint = 'Gratis · pilih jadwal';
+  static const deliveryInstant = 'Instan';
+  static const deliveryInstantHint = 'Maks. 1 jam setelah lunas';
+  static const deliveryInstantFull = 'Sedang penuh, pilih Reguler';
+  static const deliveryInstantFree = 'Gratis';
+  static const deliverySlotFull = 'Penuh';
+  static const deliveryNoFreeSlot = 'Semua jam di hari ini penuh.';
+  static const deliveryPickFirst = 'Pilih jadwal pengiriman dulu.';
+  static const deliveryFeeLabel = 'Biaya Instan';
+  static const deliveryDay = 'Hari';
+  static const deliveryHour = 'Jam (WIB)';
+  static const deliveryInstantReceipt = 'Instan (maks. 1 jam setelah lunas)';
   static const confirmOrderTitle = 'Konfirmasi pesanan';
   static const confirmOrderBody = 'Bayar pesanan ini? (simulasi)';
   static const cancel = 'Batal';
@@ -150,6 +165,9 @@ abstract final class AppStrings {
   static const paymentCancelled =
       'Pembayaran dibatalkan. Keranjang masih tersimpan.';
   static const paymentContinue = 'Lanjutkan bayar';
+  static const paymentChangeMethod = 'Ganti metode';
+  static const paymentTimeLeft = 'Bayar dalam';
+  static const paymentTimeUp = 'Waktu bayar habis';
   static const paymentCheck = 'Cek pembayaran';
   static const paymentAppMissing =
       'Aplikasi pembayaran tidak ditemukan di HP ini.';
@@ -193,6 +211,7 @@ abstract final class AppStrings {
   static const confirmRedeemTitle = 'Tukar poin';
   static const confirmRedeem = 'Ya, tukar';
   static const voucherTitle = 'Voucher berhasil dibuat';
+  static const voucherDetailTitle = 'Voucher';
   static const voucherHint = 'Tunjukkan kode ini ke petugas.';
   static const close = 'Tutup';
   static const noVouchers = 'Belum ada voucher.';

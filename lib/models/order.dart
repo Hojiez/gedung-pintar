@@ -1,3 +1,5 @@
+import '../core/delivery/delivery_rules.dart';
+
 enum OrderStatus {
   /// Paid online (mobile app) but the payment is not confirmed yet.
   /// No points yet.
@@ -43,6 +45,9 @@ class Order {
     required this.createdAt,
     required this.pointsEarned,
     this.paymentUrl,
+    this.deliveryMode = DeliveryMode.regular,
+    this.deliverySlot,
+    this.deliveryFee = 0,
   });
 
   final String id;
@@ -58,11 +63,28 @@ class Order {
   /// The Midtrans payment page, while an online payment is open.
   final String? paymentUrl;
 
+  final DeliveryMode deliveryMode;
+
+  /// Start of the one hour delivery slot (regular delivery), if one was picked.
+  final DateTime? deliverySlot;
+
+  /// Extra charge for instant delivery; 0 otherwise.
+  final int deliveryFee;
+
+  /// An unpaid order is cancelled this long after it was created. Must match
+  /// PAYMENT_WINDOW_MIN in supabase/functions/midtrans.
+  static const paymentWindow = Duration(minutes: 10);
+
+  DateTime get paymentDeadline => createdAt.add(paymentWindow);
+
   bool get isPaid =>
       status == OrderStatus.pending || status == OrderStatus.done;
 
-  /// Total price of the whole order in Rupiah.
-  int get totalRupiah => items.fold(0, (sum, line) => sum + line.subtotal);
+  /// Price of the products alone, without the delivery fee.
+  int get subtotalRupiah => items.fold(0, (sum, line) => sum + line.subtotal);
+
+  /// Total to pay in Rupiah: products plus delivery fee.
+  int get totalRupiah => subtotalRupiah + deliveryFee;
 
   Order copyWith({OrderStatus? status}) => Order(
     id: id,
@@ -73,5 +95,8 @@ class Order {
     createdAt: createdAt,
     pointsEarned: pointsEarned,
     paymentUrl: paymentUrl,
+    deliveryMode: deliveryMode,
+    deliverySlot: deliverySlot,
+    deliveryFee: deliveryFee,
   );
 }

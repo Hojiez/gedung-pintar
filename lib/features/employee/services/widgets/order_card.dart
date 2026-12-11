@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
@@ -14,6 +16,8 @@ class OrderCard extends StatelessWidget {
     required this.order,
     this.onContinuePayment,
     this.onCheckPayment,
+    this.onChangeMethod,
+    this.onExpired,
     this.onViewReceipt,
   });
 
@@ -22,11 +26,17 @@ class OrderCard extends StatelessWidget {
   /// Shown for an order waiting for online payment (mobile app).
   final VoidCallback? onContinuePayment;
   final VoidCallback? onCheckPayment;
+  final VoidCallback? onChangeMethod;
+
+  /// Called once when the payment deadline passes (or has already passed).
+  final VoidCallback? onExpired;
   final VoidCallback? onViewReceipt;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final waiting = order.status == OrderStatus.awaitingPayment;
+    final timeUp = waiting && !DateTime.now().isBefore(order.paymentDeadline);
     final items = order.items
         .map((l) => '${l.name} × ${l.quantity}')
         .join(', ');
@@ -71,16 +81,28 @@ class OrderCard extends StatelessWidget {
                       ],
                     ],
                   ),
+                  if (waiting && onExpired != null) ...[
+                    const SizedBox(height: 6),
+                    _PayCountdown(
+                      deadline: order.paymentDeadline,
+                      onExpired: onExpired!,
+                    ),
+                  ],
                   if (onContinuePayment != null || onCheckPayment != null || onViewReceipt != null) ...[
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        if (onContinuePayment != null)
+                        if (onContinuePayment != null && !timeUp)
                           FilledButton(
                             onPressed: onContinuePayment,
                             child: const Text(AppStrings.paymentContinue),
+                          ),
+                        if (onChangeMethod != null && !timeUp)
+                          OutlinedButton(
+                            onPressed: onChangeMethod,
+                            child: const Text(AppStrings.paymentChangeMethod),
                           ),
                         if (onCheckPayment != null)
                           OutlinedButton(
@@ -141,6 +163,76 @@ class _StatusChip extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
+    );
+  }
+}
+
+/// "Bayar dalam 08:42", ticking every second. Calls [onExpired] once when
+/// it reaches zero; an order opened already past the deadline calls it at
+/// once, so the server can cancel it.
+class _PayCountdown extends StatefulWidget {
+  const _PayCountdown({required this.deadline, required this.onExpired});
+
+  final DateTime deadline;
+  final VoidCallback onExpired;
+
+  @override
+  State<_PayCountdown> createState() => _PayCountdownState();
+}
+
+class _PayCountdownState extends State<_PayCountdown> {
+  Timer? _timer;
+  bool _fired = false;
+
+  Duration get _left => widget.deadline.difference(DateTime.now());
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tick());
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    if (_left <= Duration.zero && !_fired) {
+      _fired = true;
+      _timer?.cancel();
+      widget.onExpired();
+    }
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final left = _left;
+    final text = left <= Duration.zero
+        ? AppStrings.paymentTimeUp
+        : '${AppStrings.paymentTimeLeft} '
+              '${left.inMinutes.toString().padLeft(2, '0')}:'
+              '${(left.inSeconds % 60).toString().padLeft(2, '0')}';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.timer_outlined, size: 16, color: Color(0xFF7A5200)),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: Color(0xFF7A5200),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -38,12 +38,15 @@ class FaceRecognitionKit {
     // patched: root navigator, so the camera covers the app's bottom bar
     return Navigator.of(context, rootNavigator: true).push<EnrollmentResult>(
       MaterialPageRoute(
-        builder: (_) => EnrollmentScreen(
-          config: config,
-          modelAsset: modelAsset,
-          modelBytes: modelBytes,
-          title: title,
-          accentColor: accentColor,
+        builder: (context) => _withMaterialLocalizations(
+          context,
+          EnrollmentScreen(
+            config: config,
+            modelAsset: modelAsset,
+            modelBytes: modelBytes,
+            title: title,
+            accentColor: accentColor,
+          ),
         ),
       ),
     );
@@ -70,16 +73,28 @@ class FaceRecognitionKit {
   }) {
     return Navigator.of(context, rootNavigator: true).push<DetectionResult>(
       MaterialPageRoute(
-        builder: (_) => DetectionScreen(
-          candidates: candidates,
-          config: config,
-          modelAsset: modelAsset,
-          modelBytes: modelBytes,
-          spoofModelAsset: spoofModelAsset,
-          title: title,
-          accentColor: accentColor,
+        builder: (context) => _withMaterialLocalizations(
+          context,
+          DetectionScreen(
+            candidates: candidates,
+            config: config,
+            modelAsset: modelAsset,
+            modelBytes: modelBytes,
+            spoofModelAsset: spoofModelAsset,
+            title: title,
+            accentColor: accentColor,
+          ),
         ),
       ),
     );
   }
+
+  // patched: the host app uses material_ui, which does not provide flutter's
+  // MaterialLocalizations; AppBar and dialogs in these screens assert without it.
+  static Widget _withMaterialLocalizations(BuildContext context, Widget child) =>
+      Localizations.override(
+        context: context,
+        delegates: const [DefaultMaterialLocalizations.delegate],
+        child: child,
+      );
 }

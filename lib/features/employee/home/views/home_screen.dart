@@ -44,7 +44,10 @@ class HomeScreen extends StatelessWidget {
         isLoading: vm.isLoading,
         error: vm.loadError,
         onRetry: vm.load,
-        builder: (context) => ListView(
+        builder: (context) => RefreshIndicator(
+          onRefresh: vm.refresh,
+          child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           children: [
             GreetingHeader(name: vm.user.name, company: vm.company),
             const SizedBox(height: 20),
@@ -78,6 +81,7 @@ class HomeScreen extends StatelessWidget {
                     ),
             ),
           ],
+        ),
         ),
       ),
     );
@@ -154,6 +158,10 @@ Future<bool> _verifyFace(
     );
     if (agreed != true || !context.mounted) return false;
     if (!await face.enroll(context, userId) || !context.mounted) return false;
+    // Let the phone release the camera before the verification opens it again;
+    // right away, its preview came up black.
+    await Future<void>.delayed(const Duration(seconds: 1));
+    if (!context.mounted) return false;
   }
   if (!context.mounted) return false;
   return face.verify(context, userId);
