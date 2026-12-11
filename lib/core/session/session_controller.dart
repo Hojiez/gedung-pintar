@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/building_repository.dart';
 import '../consent/consent_store.dart';
 import '../constants/app_strings.dart';
 import '../../models/app_user.dart';
@@ -16,12 +17,14 @@ import '../result.dart';
 /// for employees only, the web app for every role.
 class SessionController extends ChangeNotifier {
   SessionController(
-    this._auth, {
+    this._auth,
+    this._buildings, {
     required this._consent,
     Set<UserRole>? allowedRoles,
   }) : allowedRoles = allowedRoles ?? UserRole.values.toSet();
 
   final AuthRepository _auth;
+  final BuildingRepository _buildings;
   final ConsentStore _consent;
   final Set<UserRole> allowedRoles;
   AppUser? _currentUser;
@@ -126,6 +129,31 @@ class SessionController extends ChangeNotifier {
         notifyListeners();
       }
     }
+  }
+
+  /// Building admin: work in another managed building. The user is reloaded
+  /// so every screen that reads [currentUser] sees the new building id.
+  Future<Result<void>> switchBuilding(String buildingId) async {
+    final user = _currentUser;
+    if (user == null) return const Result.err(PermissionDenied());
+    final switched = await _buildings.switchBuilding(user, buildingId);
+    if (switched is Err<void>) return switched;
+    final refreshed = await _auth.refreshUser(user);
+    if (refreshed case Ok(:final value)) {
+      _currentUser = value;
+      notifyListeners();
+      return const Result.ok(null);
+    }
+    return Result.err((refreshed as Err<AppUser>).failure);
+  }
+
+  /// Bumped when a managed building is renamed or added, so the sidebar
+  /// switcher reloads its names.
+  int buildingsVersion = 0;
+
+  void buildingsChanged() {
+    buildingsVersion++;
+    notifyListeners();
   }
 
   Future<void> signOut() async {

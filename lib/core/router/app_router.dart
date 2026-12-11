@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../features/admin/views/admin_points_screen.dart';
 import '../../features/admin/views/building_services_screen.dart';
+import '../../features/admin/views/buildings_screen.dart';
 import '../../features/admin/views/company_list_screen.dart';
 import '../../features/auth/view_models/login_view_model.dart';
 import '../../features/auth/views/change_password_screen.dart';
@@ -86,7 +87,7 @@ StatefulShellRoute _roleShell(UserRole role) {
           routes: [
             GoRoute(
               path: item.path,
-              builder: (context, state) => _pageFor(item),
+              builder: (context, state) => _PerBuilding(page: _pageFor(item)),
             ),
           ],
         ),
@@ -94,8 +95,26 @@ StatefulShellRoute _roleShell(UserRole role) {
   );
 }
 
+/// Rebuilds a page from scratch when the admin switches building. Pages load
+/// their data once for the user they were created with, and the shell keeps
+/// every tab alive, so without this they would keep the old building's data.
+class _PerBuilding extends StatelessWidget {
+  const _PerBuilding({required this.page});
+
+  final Widget page;
+
+  @override
+  Widget build(BuildContext context) {
+    final buildingId = context.select<SessionController, String?>(
+      (s) => s.currentUser?.buildingId,
+    );
+    return KeyedSubtree(key: ValueKey(buildingId), child: page);
+  }
+}
+
 /// The page for each menu item.
 Widget _pageFor(NavItem item) => switch (item.path) {
+  AppRoutes.adminBuildings => BuildingsScreen.create(),
   AppRoutes.employeeHome => HomeScreen.create(),
   AppRoutes.employeeServices => ServicesScreen.create(),
   AppRoutes.employeeRewards => RewardsScreen.create(),
