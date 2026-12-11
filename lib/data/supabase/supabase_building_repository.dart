@@ -10,43 +10,66 @@ class SupabaseBuildingRepository implements BuildingRepository {
   SupabaseBuildingRepository(this._client);
   final SupabaseClient _client;
 
-  @override
-  Future<Result<Building>> getMyBuilding(AppUser requester) => guard(
-    () async => buildingFromRow(
-      await _client
-          .from('buildings')
-          .select()
-          .eq('id', requester.buildingId)
-          .single(),
-    ),
+  Future<Building> _read(String id) async => buildingFromRow(
+    await _client.from('buildings').select().eq('id', id).single(),
   );
 
   @override
-  Future<Result<Building>> updateGeofence(
+  Future<Result<Building>> getMyBuilding(AppUser requester) =>
+      guard(() => _read(requester.buildingId));
+
+  @override
+  Future<Result<List<Building>>> listMyBuildings(AppUser requester) {
+    if (requester.role != UserRole.adminGedung) {
+      return Future.value(const Result.err(PermissionDenied()));
+    }
+    return guard(() async {
+      // The policy on buildings only returns the ones this admin manages.
+      final rows = await _client.from('buildings').select().order('name');
+      return rows.map(buildingFromRow).toList();
+    });
+  }
+
+  @override
+  Future<Result<void>> switchBuilding(
+    AppUser requester,
+    String buildingId,
+  ) async {
+    if (requester.role != UserRole.adminGedung) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard(() async {
+      await _client.rpc(
+        'admin_switch_building',
+        params: {'p_building_id': buildingId},
+      );
+    });
+  }
+
+  @override
+  Future<Result<Building>> updateBuilding(
     AppUser requester, {
-    required double latitude,
-    required double longitude,
-    required double radiusMeters,
+    required String id,
+    required String name,
+    required int totalFloors,
+    required GeoFence geofence,
   }) async {
     if (requester.role != UserRole.adminGedung) {
       return const Result.err(PermissionDenied());
     }
     return guard(() async {
       await _client.rpc(
-        'admin_update_building_geofence',
+        'admin_update_building',
         params: {
-          'p_latitude': latitude,
-          'p_longitude': longitude,
-          'p_radius_meters': radiusMeters,
+          'p_building_id': id,
+          'p_name': name,
+          'p_total_floors': totalFloors,
+          'p_latitude': geofence.latitude,
+          'p_longitude': geofence.longitude,
+          'p_radius_meters': geofence.radiusMeters,
         },
       );
-      return buildingFromRow(
-        await _client
-            .from('buildings')
-            .select()
-            .eq('id', requester.buildingId)
-            .single(),
-      );
+      return _read(id);
     });
   }
 
@@ -63,28 +86,19 @@ class SupabaseBuildingRepository implements BuildingRepository {
       return const Result.err(PermissionDenied());
     }
     return guard(() async {
-      final id = await _client.rpc(
-        'admin_create_building',
-        params: {
-          'p_name': name,
-          'p_total_floors': totalFloors,
-          'p_latitude': latitude,
-          'p_longitude': longitude,
-          'p_radius_meters': radiusMeters,
-        },
-      ) as String;
-      // Not read back: the policy only lets you see your own building, so
-      // the new tower is not visible to this account yet.
-      return Building(
-        id: id,
-        name: name.trim(),
-        totalFloors: totalFloors,
-        geofence: GeoFence(
-          latitude: latitude,
-          longitude: longitude,
-          radiusMeters: radiusMeters,
-        ),
-      );
+      final id =
+          await _client.rpc(
+                'admin_create_building',
+                params: {
+                  'p_name': name,
+                  'p_total_floors': totalFloors,
+                  'p_latitude': latitude,
+                  'p_longitude': longitude,
+                  'p_radius_meters': radiusMeters,
+                },
+              )
+              as String;
+      return _read(id);
     });
   }
 }

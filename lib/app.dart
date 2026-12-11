@@ -63,6 +63,7 @@ class GedungPintarApp extends StatefulWidget {
 class _GedungPintarAppState extends State<GedungPintarApp> {
   late final SessionController _session = SessionController(
     widget.dependencies.auth,
+    widget.dependencies.buildings,
     consent: widget.consentStore,
     allowedRoles: widget.allowedRoles,
   );

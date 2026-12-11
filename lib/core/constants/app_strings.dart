@@ -19,6 +19,7 @@ abstract final class AppStrings {
   static const navProfile = 'Profil';
   static const navEmployees = 'Karyawan';
   static const navCompanies = 'Perusahaan';
+  static const navBuildings = 'Gedung';
   static const navRewards = 'Hadiah';
   static const navPoints = 'Poin';
 

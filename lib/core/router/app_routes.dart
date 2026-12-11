@@ -32,6 +32,7 @@ abstract final class AppRoutes {
   static const hrEmployees = '/hr/karyawan';
   static const hrProfile = '/hr/profil';
 
+  static const adminBuildings = '/admin/gedung';
   static const adminCompanies = '/admin/perusahaan';
   static const adminServices = '/admin/layanan';
   static const adminPoints = '/admin/poin';
@@ -95,6 +96,12 @@ abstract final class AppRoutes {
         icon: Icons.business_outlined,
         selectedIcon: Icons.business,
         path: adminCompanies,
+      ),
+      NavItem(
+        label: AppStrings.navBuildings,
+        icon: Icons.domain_outlined,
+        selectedIcon: Icons.domain,
+        path: adminBuildings,
       ),
       NavItem(
         label: AppStrings.navServices,

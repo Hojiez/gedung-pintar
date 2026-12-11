@@ -53,6 +53,7 @@ class AppUser {
       mustChangePassword || passwordResetRequestedAt != null;
 
   AppUser copyWith({
+    String? buildingId,
     String? name,
     String? avatarUrl,
     bool clearAvatarUrl = false,
@@ -63,7 +64,7 @@ class AppUser {
     bool clearPasswordResetRequestedAt = false,
   }) => AppUser(
     id: id,
-    buildingId: buildingId,
+    buildingId: buildingId ?? this.buildingId,
     companyId: companyId,
     role: role,
     name: name ?? this.name,

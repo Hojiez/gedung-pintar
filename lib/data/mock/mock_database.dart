@@ -29,6 +29,9 @@ class MockDatabase {
   final List<Building> buildings = [];
   final List<Company> companies = [];
   final List<AppUser> users = [];
+
+  /// Admin user id -> ids of the buildings that admin manages.
+  final Map<String, Set<String>> buildingAdmins = {};
   final Map<String, LoyaltyAccount> loyaltyAccounts = {};
   final List<LoyaltyTransaction> loyaltyTransactions = [];
   final List<ServiceItem> services = [];

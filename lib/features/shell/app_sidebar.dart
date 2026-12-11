@@ -4,6 +4,7 @@ import '../../core/router/app_routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_logo.dart';
 import '../../models/app_user.dart';
+import 'building_switcher.dart';
 import 'sidebar_item.dart';
 import 'sidebar_user_footer.dart';
 
@@ -40,7 +41,12 @@ class AppSidebar extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 6),
             child: AppLogo(onDark: true),
           ),
-          const SizedBox(height: 36),
+          if (user.role == UserRole.adminGedung) ...[
+            const SizedBox(height: 20),
+            const BuildingSwitcher(),
+            const SizedBox(height: 16),
+          ] else
+            const SizedBox(height: 36),
           for (var i = 0; i < items.length; i++) ...[
             SidebarItem(
               item: items[i],

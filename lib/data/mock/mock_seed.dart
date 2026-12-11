@@ -32,6 +32,8 @@ MockDatabase seedDemoData(MockDatabase db, {bool withHistory = false}) {
     ),
   );
 
+  db.buildingAdmins['user-admin'] = {'bld-1'};
+
   db.companies.addAll(const [
     Company(
       id: 'cmp-a',

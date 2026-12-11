@@ -8,41 +8,91 @@ class MockBuildingRepository implements BuildingRepository {
   MockBuildingRepository(this._db);
   final MockDatabase _db;
 
+  Building? _find(String id) =>
+      _db.buildings.where((b) => b.id == id).firstOrNull;
+
+  bool _manages(AppUser user, String buildingId) =>
+      user.role == UserRole.adminGedung &&
+      (_db.buildingAdmins[user.id]?.contains(buildingId) ?? false);
+
   @override
   Future<Result<Building>> getMyBuilding(AppUser requester) async {
     await _db.simulateLatency();
-    final building = _db.buildings
-        .where((b) => b.id == requester.buildingId)
-        .firstOrNull;
+    final building = _find(requester.buildingId);
     return building == null
         ? const Result.err(NotFound())
         : Result.ok(building);
   }
 
   @override
-  Future<Result<Building>> updateGeofence(
-    AppUser requester, {
-    required double latitude,
-    required double longitude,
-    required double radiusMeters,
-  }) async {
+  Future<Result<List<Building>>> listMyBuildings(AppUser requester) async {
     await _db.simulateLatency();
     if (requester.role != UserRole.adminGedung) {
       return const Result.err(PermissionDenied());
     }
-    if (radiusMeters <= 0) {
+    return Result.ok([
+      for (final b in _db.buildings)
+        if (_manages(requester, b.id)) b,
+    ]);
+  }
+
+  @override
+  Future<Result<void>> switchBuilding(
+    AppUser requester,
+    String buildingId,
+  ) async {
+    await _db.simulateLatency();
+    if (!_manages(requester, buildingId)) {
+      return const Result.err(PermissionDenied('Anda tidak mengelola gedung ini.'));
+    }
+    final index = _db.users.indexWhere((u) => u.id == requester.id);
+    if (index == -1) return const Result.err(NotFound());
+    _db.users[index] = _db.users[index].copyWith(buildingId: buildingId);
+    return const Result.ok(null);
+  }
+
+  @override
+  Future<Result<Building>> updateBuilding(
+    AppUser requester, {
+    required String id,
+    required String name,
+    required int totalFloors,
+    required GeoFence geofence,
+  }) async {
+    await _db.simulateLatency();
+    if (!_manages(requester, id)) {
+      return const Result.err(PermissionDenied('Anda tidak mengelola gedung ini.'));
+    }
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) {
+      return const Result.err(ValidationFailure('Nama gedung wajib diisi.'));
+    }
+    if (totalFloors < 1) {
+      return const Result.err(ValidationFailure('Jumlah lantai minimal 1.'));
+    }
+    if (geofence.radiusMeters <= 0) {
       return const Result.err(
         ValidationFailure('Radius harus lebih dari 0 meter.'),
       );
     }
-    final index = _db.buildings.indexWhere((b) => b.id == requester.buildingId);
+    // Same rule as the database: no company may be left on a missing floor.
+    final topFloor = [
+      for (final c in _db.companies)
+        if (c.buildingId == id) ...c.floors,
+    ].fold<int>(0, (a, b) => a > b ? a : b);
+    if (totalFloors < topFloor) {
+      return Result.err(
+        ValidationFailure(
+          'Ada perusahaan di lantai $topFloor. Jumlah lantai minimal $topFloor.',
+        ),
+      );
+    }
+    final index = _db.buildings.indexWhere((b) => b.id == id);
     if (index == -1) return const Result.err(NotFound());
     final updated = _db.buildings[index].copyWith(
-      geofence: GeoFence(
-        latitude: latitude,
-        longitude: longitude,
-        radiusMeters: radiusMeters,
-      ),
+      name: cleanName,
+      totalFloors: totalFloors,
+      geofence: geofence,
     );
     _db.buildings[index] = updated;
     return Result.ok(updated);
@@ -63,7 +113,7 @@ class MockBuildingRepository implements BuildingRepository {
     }
     final cleanName = name.trim();
     if (cleanName.isEmpty) {
-      return const Result.err(ValidationFailure('Nama menara wajib diisi.'));
+      return const Result.err(ValidationFailure('Nama gedung wajib diisi.'));
     }
     if (totalFloors < 1) {
       return const Result.err(ValidationFailure('Jumlah lantai minimal 1.'));
@@ -79,6 +129,7 @@ class MockBuildingRepository implements BuildingRepository {
       ),
     );
     _db.buildings.add(building);
+    (_db.buildingAdmins[requester.id] ??= {}).add(building.id);
     return Result.ok(building);
   }
 }
