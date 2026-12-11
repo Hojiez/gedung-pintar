@@ -4,12 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../models/employee_draft.dart';
 
-/// Shows new accounts with their temporary passwords, once.
-/// HR can copy them or download them as CSV.
+/// Shows new accounts with their temporary passwords in the web UI.
+/// HR can copy them; passwords are not downloadable as a bulk file.
 Future<void> showCredentialsDialog(
   BuildContext context, {
   required List<NewEmployeeAccount> accounts,
-  required VoidCallback onDownload,
 }) {
   final text = accounts
       .map((a) => '${a.user.name}\t${a.user.email}\t${a.temporaryPassword}')
@@ -66,11 +65,6 @@ Future<void> showCredentialsDialog(
           },
           icon: const Icon(Icons.copy, size: 18),
           label: const Text(AppStrings.copyAll),
-        ),
-        TextButton.icon(
-          onPressed: onDownload,
-          icon: const Icon(Icons.download, size: 18),
-          label: const Text(AppStrings.downloadPasswords),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),

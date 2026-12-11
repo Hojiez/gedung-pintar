@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,8 +7,10 @@ import '../../../core/platform/file_service.dart';
 import '../../../core/result.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/widgets/async_body.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/page_scaffold.dart';
+import '../../../models/app_user.dart';
 import '../../../models/employee_draft.dart';
 import '../csv/employee_csv.dart';
 import '../view_models/employee_list_view_model.dart';
@@ -26,6 +29,7 @@ class EmployeeListScreen extends StatelessWidget {
       user: context.read<SessionController>().currentUser!,
       employees: context.read(),
       companies: context.read(),
+      attendance: context.read(),
     )..load(),
     child: const EmployeeListScreen(),
   );
@@ -89,8 +93,19 @@ class EmployeeListScreen extends StatelessWidget {
                       child: ListView.separated(
                         itemCount: vm.employees.length,
                         separatorBuilder: (_, _) => const Divider(height: 1),
-                        itemBuilder: (context, i) =>
-                            EmployeeTile(employee: vm.employees[i]),
+                        itemBuilder: (context, i) {
+                          final employee = vm.employees[i];
+                          return EmployeeTile(
+                            employee: employee,
+                            isBusy: vm.isSaving,
+                            onViewInitialPassword: () =>
+                                _viewInitialPassword(context, employee),
+                            onResetPassword: () =>
+                                _requestReset(context, employee),
+                            onResetAttendance: () =>
+                                _resetAttendance(context, employee),
+                          );
+                        },
                       ),
                     ),
             ),
@@ -177,13 +192,108 @@ Future<void> _showAccounts(
   BuildContext context,
   List<NewEmployeeAccount> accounts,
 ) {
-  final files = context.read<FileService>();
-  return showCredentialsDialog(
+  return showCredentialsDialog(context, accounts: accounts);
+}
+
+Future<void> _viewInitialPassword(
+  BuildContext context,
+  AppUser employee,
+) async {
+  final vm = context.read<EmployeeListViewModel>();
+  switch (await vm.getInitialPassword(employee.id)) {
+    case Ok(:final value):
+      if (!context.mounted) return;
+      if (value == null) {
+        _snack(context, AppStrings.passwordAlreadyChanged);
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text(AppStrings.initialPasswordTitle),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                employee.name,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              Text(employee.email),
+              const SizedBox(height: 12),
+              const Text(AppStrings.initialPasswordHint),
+              const SizedBox(height: 12),
+              SelectableText(
+                value,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: value));
+                if (context.mounted) {
+                  _snack(context, AppStrings.copied);
+                }
+              },
+              icon: const Icon(Icons.copy, size: 18),
+              label: const Text(AppStrings.copyPassword),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text(AppStrings.close),
+            ),
+          ],
+        ),
+      );
+    case Err(:final failure):
+      if (context.mounted) _snack(context, failure.message);
+  }
+}
+
+Future<void> _requestReset(BuildContext context, AppUser employee) async {
+  final confirmed = await showConfirmDialog(
     context,
-    accounts: accounts,
-    onDownload: () => files.saveTextFile(
-      'password_karyawan.csv',
-      EmployeeCsv.credentials(accounts),
+    title: AppStrings.resetPasswordConfirmTitle,
+    content: Text(
+      '${employee.name} (${employee.email})\n\n'
+      '${AppStrings.resetPasswordConfirmBody}',
     ),
+    confirmLabel: AppStrings.resetPassword,
   );
+  if (!confirmed || !context.mounted) return;
+
+  final vm = context.read<EmployeeListViewModel>();
+  switch (await vm.requestPasswordReset(employee.id)) {
+    case Ok():
+      if (context.mounted) _snack(context, AppStrings.resetPasswordSent);
+    case Err(:final failure):
+      if (context.mounted) _snack(context, failure.message);
+  }
+}
+
+Future<void> _resetAttendance(BuildContext context, AppUser employee) async {
+  final confirmed = await showConfirmDialog(
+    context,
+    title: AppStrings.resetAttendanceConfirmTitle,
+    content: Text(
+      '${employee.name} (${employee.email})\n\n'
+      '${AppStrings.resetAttendanceConfirmBody}',
+    ),
+    confirmLabel: AppStrings.resetAttendance,
+  );
+  if (!confirmed || !context.mounted) return;
+
+  final vm = context.read<EmployeeListViewModel>();
+  switch (await vm.resetAttendance(employee.id)) {
+    case Ok():
+      if (context.mounted) _snack(context, AppStrings.resetAttendanceSuccess);
+    case Err(:final failure):
+      if (context.mounted) _snack(context, failure.message);
+  }
 }

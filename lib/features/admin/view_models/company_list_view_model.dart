@@ -21,9 +21,11 @@ class CompanyListViewModel extends ChangeNotifier {
   bool _disposed = false;
 
   bool isLoading = false;
+  bool isSaving = false;
   AppFailure? loadError;
   List<Company> companies = const [];
   Building? building;
+  final List<Building> extraBuildings = [];
 
   Future<void> load() async {
     isLoading = true;
@@ -42,6 +44,52 @@ class CompanyListViewModel extends ChangeNotifier {
     if (myBuilding case Ok(:final value)) building = value;
     isLoading = false;
     _notify();
+  }
+
+  Future<Result<Building>> updateGeofence({
+    required double latitude,
+    required double longitude,
+    required double radiusMeters,
+  }) async {
+    isSaving = true;
+    _notify();
+    final result = await _buildings.updateGeofence(
+      user,
+      latitude: latitude,
+      longitude: longitude,
+      radiusMeters: radiusMeters,
+    );
+    if (result case Ok(:final value)) {
+      building = value;
+    }
+    isSaving = false;
+    _notify();
+    return result;
+  }
+
+  Future<Result<Building>> createBuilding({
+    required String name,
+    required int totalFloors,
+    required double latitude,
+    required double longitude,
+    double radiusMeters = 100,
+  }) async {
+    isSaving = true;
+    _notify();
+    final result = await _buildings.createBuilding(
+      user,
+      name: name,
+      totalFloors: totalFloors,
+      latitude: latitude,
+      longitude: longitude,
+      radiusMeters: radiusMeters,
+    );
+    if (result case Ok(:final value)) {
+      extraBuildings.add(value);
+    }
+    isSaving = false;
+    _notify();
+    return result;
   }
 
   void _notify() {

@@ -59,6 +59,38 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<Result<AppUser>> changePassword({
+    required AppUser user,
+    required String newPassword,
+  }) => guard(() async {
+    await _client.auth.updateUser(UserAttributes(password: newPassword));
+    await _client.rpc('complete_password_change');
+    return _profile(user.id);
+  });
+
+  @override
+  Future<Result<AppUser>> refreshUser(AppUser user) =>
+      guard(() => _profile(user.id));
+
+  @override
+  Future<Result<AppUser>> updateProfile({
+    required AppUser user,
+    required String name,
+    String? phone,
+    String? avatarUrl,
+  }) => guard(() async {
+    await _client.rpc(
+      'update_my_profile',
+      params: {
+        'p_name': name,
+        'p_phone': phone,
+        'p_avatar_url': avatarUrl,
+      },
+    );
+    return _profile(user.id);
+  });
+
+  @override
   Future<void> signOut() async {
     try {
       await _client.auth.signOut();

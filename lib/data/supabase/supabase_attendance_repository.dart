@@ -20,12 +20,22 @@ class SupabaseAttendanceRepository implements AttendanceRepository {
 
   /// The database function records today and adds any streak bonus.
   @override
-  Future<Result<AttendanceRecord>> checkIn(AppUser requester) async {
+  Future<Result<AttendanceRecord>> checkIn(
+    AppUser requester, {
+    double? latitude,
+    double? longitude,
+  }) async {
     if (requester.companyId == null) {
       return const Result.err(PermissionDenied());
     }
     final result = await guard(() async {
-      final id = await _client.rpc('check_in');
+      final id = await _client.rpc(
+        'check_in_at',
+        params: {
+          'p_latitude': latitude,
+          'p_longitude': longitude,
+        },
+      );
       return attendanceFromRow(
         await _client.from('attendance').select().eq('id', id).single(),
       );
@@ -78,6 +88,27 @@ class SupabaseAttendanceRepository implements AttendanceRepository {
         ),
         Err(:final failure) => Result.err(failure),
       };
+
+  @override
+  Future<Result<void>> resetTodayAttendance(
+    AppUser requester,
+    String employeeId,
+  ) async {
+    // Employees can reset their own for demo purposes
+    // HR can reset any employee in their company
+    if (requester.id != employeeId && requester.role != UserRole.hr) {
+      return const Result.err(PermissionDenied());
+    }
+    if (requester.role == UserRole.hr && requester.companyId == null) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard(() async {
+      await _client.rpc(
+        'reset_today_attendance',
+        params: {'p_employee_id': employeeId},
+      );
+    });
+  }
 
   List<AttendanceRecord> _list(List<Row> rows) => [
     for (final r in rows) attendanceFromRow(r),

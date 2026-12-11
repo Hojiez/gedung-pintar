@@ -61,6 +61,54 @@ class SessionController extends ChangeNotifier {
     return result;
   }
 
+  Future<Result<AppUser>> changePassword(String newPassword) async {
+    final user = _currentUser;
+    if (user == null) return const Result.err(PermissionDenied());
+    final result = await _auth.changePassword(
+      user: user,
+      newPassword: newPassword,
+    );
+    if (result case Ok(:final value)) {
+      _currentUser = value;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  Future<Result<AppUser>> updateProfile({
+    required String name,
+    String? phone,
+    String? avatarUrl,
+  }) async {
+    final user = _currentUser;
+    if (user == null) return const Result.err(PermissionDenied());
+    final result = await _auth.updateProfile(
+      user: user,
+      name: name,
+      phone: phone,
+      avatarUrl: avatarUrl,
+    );
+    if (result case Ok(:final value)) {
+      _currentUser = value;
+      notifyListeners();
+    }
+    return result;
+  }
+
+  /// Refreshes the current user's profile (for example, to detect an HR
+  /// password-reset request on mobile).
+  Future<void> refreshCurrentUser() async {
+    final user = _currentUser;
+    if (user == null) return;
+    if (await _auth.refreshUser(user) case Ok(:final value)) {
+      if (value.mustChangePassword != user.mustChangePassword ||
+          value.passwordResetRequestedAt != user.passwordResetRequestedAt) {
+        _currentUser = value;
+        notifyListeners();
+      }
+    }
+  }
+
   Future<void> signOut() async {
     _currentUser = null;
     notifyListeners();

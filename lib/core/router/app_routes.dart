@@ -21,6 +21,7 @@ class NavItem {
 /// Every URL in the app. Each role lives under its own prefix.
 abstract final class AppRoutes {
   static const login = '/login';
+  static const changePassword = '/ganti-password';
 
   static const employeeHome = '/karyawan/beranda';
   static const employeeServices = '/karyawan/layanan';
@@ -32,6 +33,7 @@ abstract final class AppRoutes {
 
   static const adminCompanies = '/admin/perusahaan';
   static const adminServices = '/admin/layanan';
+  static const adminPoints = '/admin/poin';
   static const adminProfile = '/admin/profil';
 
   /// URL prefix a role is allowed to visit.
@@ -98,6 +100,12 @@ abstract final class AppRoutes {
         icon: Icons.storefront_outlined,
         selectedIcon: Icons.storefront,
         path: adminServices,
+      ),
+      NavItem(
+        label: AppStrings.navPoints,
+        icon: Icons.stars_outlined,
+        selectedIcon: Icons.stars,
+        path: adminPoints,
       ),
       NavItem(
         label: AppStrings.navProfile,

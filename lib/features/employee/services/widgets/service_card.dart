@@ -26,6 +26,8 @@ class ServiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final selected = quantity > 0;
     final scheme = Theme.of(context).colorScheme;
+    final isLaundry = item.category == ServiceCategory.laundry;
+    
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -48,6 +50,29 @@ class ServiceCard extends StatelessWidget {
               style: Theme.of(context).textTheme.titleSmall
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
+            if (isLaundry) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 14,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      'Drop di tempat baju',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 4),
             Text(
               Formatters.rupiah(item.priceRupiah),

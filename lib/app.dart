@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'core/constants/app_strings.dart';
 import 'core/platform/file_service.dart';
+import 'core/platform/location_service.dart';
 import 'core/router/app_router.dart';
 import 'core/session/session_controller.dart';
 import 'core/theme/app_theme.dart';
@@ -29,6 +30,7 @@ class GedungPintarApp extends StatefulWidget {
     super.key,
     required this.dependencies,
     required this.fileService,
+    required this.locationService,
     this.allowedRoles,
   });
 
@@ -36,6 +38,9 @@ class GedungPintarApp extends StatefulWidget {
 
   /// Platform file access (web download/upload). Tests pass a fake.
   final FileService fileService;
+
+  /// GPS lookup for check-in. Tests pass a fake.
+  final LocationService locationService;
 
   /// Roles that may log in. Null means everyone (the web app).
   final Set<UserRole>? allowedRoles;
@@ -80,6 +85,7 @@ class _GedungPintarAppState extends State<GedungPintarApp> {
         Provider<RewardRepository>.value(value: deps.rewards),
         Provider<PaymentRepository?>.value(value: deps.payments),
         Provider<FileService>.value(value: widget.fileService),
+        Provider<LocationService>.value(value: widget.locationService),
         ChangeNotifierProvider.value(value: _session),
       ],
       child: MaterialApp.router(

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gedung_pintar/app.dart';
 import 'package:gedung_pintar/core/platform/file_service.dart';
+import 'package:gedung_pintar/core/platform/location_service.dart';
 import 'package:gedung_pintar/core/result.dart';
 import 'package:gedung_pintar/data/app_dependencies.dart';
 import 'package:gedung_pintar/data/mock/mock_database.dart';
@@ -49,6 +50,13 @@ class FakeFileService implements FileService {
   }) async => Result.ok(nextPick);
 }
 
+/// Always reports a position, so check-in works without a GPS.
+class FakeLocationService implements LocationService {
+  @override
+  Future<GeoPosition?> getCurrentPosition() async =>
+      const GeoPosition(latitude: -6.2, longitude: 106.8);
+}
+
 const desktopSize = Size(1280, 900);
 const phoneSize = Size(390, 844);
 
@@ -71,6 +79,7 @@ Future<void> pumpGedungApp(
         onlinePayment: onlinePayment,
       ),
       fileService: files ?? FakeFileService(),
+      locationService: FakeLocationService(),
       allowedRoles: allowedRoles,
     ),
   );

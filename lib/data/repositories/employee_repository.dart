@@ -22,4 +22,18 @@ abstract interface class EmployeeRepository {
     AppUser requester,
     List<EmployeeDraft> drafts,
   );
+
+  /// Returns the initial temporary password for a single employee in HR's
+  /// company, or null if the employee has already changed their password.
+  Future<Result<String?>> getInitialPassword(
+    AppUser requester,
+    String employeeId,
+  );
+
+  /// Flags an employee's account so their mobile app notifies and requires
+  /// them to reset their password. HR only.
+  Future<Result<void>> requestPasswordReset(
+    AppUser requester,
+    String employeeId,
+  );
 }

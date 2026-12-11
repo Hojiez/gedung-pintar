@@ -20,4 +20,62 @@ class SupabaseBuildingRepository implements BuildingRepository {
           .single(),
     ),
   );
+
+  @override
+  Future<Result<Building>> updateGeofence(
+    AppUser requester, {
+    required double latitude,
+    required double longitude,
+    required double radiusMeters,
+  }) async {
+    if (requester.role != UserRole.adminGedung) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard(() async {
+      await _client.rpc(
+        'admin_update_building_geofence',
+        params: {
+          'p_latitude': latitude,
+          'p_longitude': longitude,
+          'p_radius_meters': radiusMeters,
+        },
+      );
+      return buildingFromRow(
+        await _client
+            .from('buildings')
+            .select()
+            .eq('id', requester.buildingId)
+            .single(),
+      );
+    });
+  }
+
+  @override
+  Future<Result<Building>> createBuilding(
+    AppUser requester, {
+    required String name,
+    required int totalFloors,
+    required double latitude,
+    required double longitude,
+    double radiusMeters = 100,
+  }) async {
+    if (requester.role != UserRole.adminGedung) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard(() async {
+      final id = await _client.rpc(
+        'admin_create_building',
+        params: {
+          'p_name': name,
+          'p_total_floors': totalFloors,
+          'p_latitude': latitude,
+          'p_longitude': longitude,
+          'p_radius_meters': radiusMeters,
+        },
+      ) as String;
+      return buildingFromRow(
+        await _client.from('buildings').select().eq('id', id).single(),
+      );
+    });
+  }
 }

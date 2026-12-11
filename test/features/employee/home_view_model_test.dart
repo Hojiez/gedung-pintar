@@ -17,6 +17,7 @@ void main() {
       loyalty: MockLoyaltyRepository(db),
       attendance: MockAttendanceRepository(db),
       companies: MockCompanyRepository(db),
+        location: FakeLocationService(),
       clock: db.now,
     );
     await vm.load();
@@ -35,6 +36,7 @@ void main() {
       loyalty: MockLoyaltyRepository(db),
       attendance: MockAttendanceRepository(db),
       companies: MockCompanyRepository(db),
+        location: FakeLocationService(),
       clock: db.now,
     );
     await vm.load();
@@ -62,6 +64,7 @@ void main() {
         loyalty: MockLoyaltyRepository(db),
         attendance: attendance,
         companies: MockCompanyRepository(db),
+        location: FakeLocationService(),
         clock: () => now,
       );
       await vm.load();

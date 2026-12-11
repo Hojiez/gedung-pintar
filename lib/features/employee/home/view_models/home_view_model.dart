@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/loyalty/streak.dart';
+import '../../../../core/platform/location_service.dart';
 import '../../../../core/result.dart';
 import '../../../../core/utils/dates.dart';
 import '../../../../data/repositories/attendance_repository.dart';
@@ -20,6 +21,7 @@ class HomeViewModel extends ChangeNotifier {
     required this._loyalty,
     required this._attendance,
     required this._companies,
+    required this._location,
     DateTime Function()? clock,
   }) : _now = clock ?? DateTime.now {
     // Refresh the balance when points change elsewhere (e.g. an order).
@@ -32,6 +34,7 @@ class HomeViewModel extends ChangeNotifier {
   final LoyaltyRepository _loyalty;
   final AttendanceRepository _attendance;
   final CompanyRepository _companies;
+  final LocationService _location;
   final DateTime Function() _now;
   late final StreamSubscription<void> _pointsSubscription;
   bool _disposed = false;
@@ -72,10 +75,43 @@ class HomeViewModel extends ChangeNotifier {
     isCheckingIn = true;
     checkInError = null;
     _notify();
-    switch (await _attendance.checkIn(user)) {
+    
+    final pos = await _location.getCurrentPosition();
+    
+    // If location is null, it means permission denied or unavailable
+    if (pos == null) {
+      checkInError = const ValidationFailure(
+        'Lokasi diperlukan untuk absen. Mohon izinkan akses lokasi di browser atau aplikasi Anda.',
+      );
+      isCheckingIn = false;
+      _notify();
+      return;
+    }
+    
+    switch (await _attendance.checkIn(
+      user,
+      latitude: pos.latitude,
+      longitude: pos.longitude,
+    )) {
       case Ok(:final value):
         todayCheckIn = value;
         await _loadStreak(); // the bonus may have been added
+      case Err(:final failure):
+        checkInError = failure;
+    }
+    isCheckingIn = false;
+    _notify();
+  }
+
+  /// Demo only: resets today's check-in so the user can try again.
+  Future<void> resetTodayAttendance() async {
+    if (isCheckingIn || !hasCheckedInToday) return;
+    isCheckingIn = true;
+    _notify();
+    switch (await _attendance.resetTodayAttendance(user, user.id)) {
+      case Ok():
+        todayCheckIn = null;
+        checkInError = null;
       case Err(:final failure):
         checkInError = failure;
     }

@@ -18,5 +18,24 @@ abstract interface class AuthRepository {
   /// page), or null.
   Future<AppUser?> restoreSession();
 
+  /// Updates the current user's password and clears any mandatory password
+  /// change / HR reset request flags.
+  Future<Result<AppUser>> changePassword({
+    required AppUser user,
+    required String newPassword,
+  });
+
+  /// Refreshes the user's profile from the backend (e.g., to pick up an HR
+  /// password-reset notification).
+  Future<Result<AppUser>> refreshUser(AppUser user);
+
+  /// Updates the logged-in user's name, optional phone, and optional avatar URL.
+  Future<Result<AppUser>> updateProfile({
+    required AppUser user,
+    required String name,
+    String? phone,
+    String? avatarUrl,
+  });
+
   Future<void> signOut();
 }

@@ -7,7 +7,6 @@ import '../../../../core/format/formatters.dart';
 import '../../../../core/result.dart';
 import '../../../../core/session/session_controller.dart';
 import '../../../../core/widgets/async_body.dart';
-import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/page_scaffold.dart';
 import '../../../../core/widgets/points_label.dart';
@@ -17,6 +16,7 @@ import '../view_models/services_view_model.dart';
 import '../widgets/cart_bar.dart';
 import '../widgets/cart_panel.dart';
 import '../widgets/order_card.dart';
+import '../widgets/order_receipt_dialog.dart';
 import '../widgets/service_card.dart';
 import 'payment_web_view_screen.dart';
 
@@ -74,39 +74,112 @@ class ServicesScreen extends StatelessWidget {
 /// Asks for confirmation, places the order, and shows the result.
 /// Returns true when the order was created.
 Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
-  final confirmed = await showConfirmDialog(
-    context,
-    title: AppStrings.confirmOrderTitle,
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          vm.paysOnline
-              ? AppStrings.confirmOrderBodyOnline
-              : AppStrings.confirmOrderBody,
+  final formKey = GlobalKey<FormState>();
+  final nameCtrl = TextEditingController(text: vm.user.name);
+  final phoneCtrl = TextEditingController(text: vm.user.phone ?? '');
+  final floorCtrl = TextEditingController(text: '1');
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text(AppStrings.confirmOrderTitle),
+      content: SizedBox(
+        width: 400,
+        child: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  vm.paysOnline
+                      ? AppStrings.confirmOrderBodyOnline
+                      : AppStrings.confirmOrderBody,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Jadwal pengiriman: 11.00 – 12.00 WIB (drop point per lantai).',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Nama penerima'),
+                  validator: (v) => (v ?? '').trim().isEmpty
+                      ? 'Nama penerima wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(labelText: 'No. HP'),
+                  validator: (v) => (v ?? '').trim().isEmpty
+                      ? 'No. HP wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: floorCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Lantai'),
+                  validator: (v) => int.tryParse((v ?? '').trim()) == null
+                      ? 'Masukkan nomor lantai.'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  Formatters.rupiah(vm.cartTotal),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 18,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                PointsLabel(points: vm.pointsToEarn, prefix: '+'),
+              ],
+            ),
+          ),
         ),
-        const SizedBox(height: 12),
-        Text(
-          Formatters.rupiah(vm.cartTotal),
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text(AppStrings.cancel),
         ),
-        const SizedBox(height: 4),
-        PointsLabel(points: vm.pointsToEarn, prefix: '+'),
+        FilledButton(
+          onPressed: () {
+            if (formKey.currentState?.validate() ?? false) {
+              Navigator.of(context).pop(true);
+            }
+          },
+          child: const Text(AppStrings.confirm),
+        ),
       ],
     ),
   );
-  if (!confirmed || !context.mounted) return false;
+  if (confirmed != true || !context.mounted) return false;
   if (vm.paysOnline) return _payOnline(context, vm);
 
   final result = await vm.placeOrder();
   if (!context.mounted) return false;
-  final message = switch (result) {
-    Ok() => AppStrings.orderSuccess,
-    Err(:final failure) => failure.message,
-  };
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  return result is Ok;
+  switch (result) {
+    case Ok(:final value):
+      await showOrderReceiptDialog(
+        context,
+        order: value,
+        recipientName: nameCtrl.text.trim(),
+        recipientPhone: phoneCtrl.text.trim(),
+        deliveryFloor: floorCtrl.text.trim(),
+      );
+      return true;
+    case Err(:final failure):
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message)));
+      return false;
+  }
 }
 
 /// Mobile app: pays the cart through the Midtrans payment page.
@@ -272,7 +345,7 @@ class _Catalog extends StatelessWidget {
               : GridView.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 260,
-                    mainAxisExtent: 210,
+                    mainAxisExtent: 245,
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                   ),
@@ -326,8 +399,22 @@ class _HistoryTab extends StatelessWidget {
           onCheckPayment: canPay
               ? () => continuePayment(context, vm, order, openPage: false)
               : null,
+          onViewReceipt: order.isPaid
+              ? () => _showReceipt(context, order)
+              : null,
         );
       },
+    );
+  }
+
+  void _showReceipt(BuildContext context, Order order) {
+    showOrderReceiptDialog(
+      context,
+      order: order,
+      recipientName: '',
+      recipientPhone: '',
+      deliveryFloor: '',
+      isHistoryView: true,
     );
   }
 }

@@ -2,9 +2,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../features/admin/views/admin_points_screen.dart';
 import '../../features/admin/views/building_services_screen.dart';
 import '../../features/admin/views/company_list_screen.dart';
 import '../../features/auth/view_models/login_view_model.dart';
+import '../../features/auth/views/change_password_screen.dart';
 import '../../features/auth/views/login_screen.dart';
 import '../../features/employee/home/views/home_screen.dart';
 import '../../features/employee/rewards/views/rewards_screen.dart';
@@ -30,9 +32,15 @@ GoRouter createRouter(SessionController session) {
       final user = session.currentUser;
       final location = state.matchedLocation;
       final atLogin = location == AppRoutes.login;
+      final atChangePassword = location == AppRoutes.changePassword;
 
       if (user == null) return atLogin ? null : AppRoutes.login;
-      if (atLogin || !location.startsWith(AppRoutes.prefixFor(user.role))) {
+      if (user.needsPasswordChange) {
+        return atChangePassword ? null : AppRoutes.changePassword;
+      }
+      if (atLogin ||
+          atChangePassword ||
+          !location.startsWith(AppRoutes.prefixFor(user.role))) {
         return AppRoutes.homeFor(user.role);
       }
       return null;
@@ -48,6 +56,10 @@ GoRouter createRouter(SessionController session) {
           )..load(),
           child: const LoginScreen(),
         ),
+      ),
+      GoRoute(
+        path: AppRoutes.changePassword,
+        builder: (context, state) => const ChangePasswordScreen(),
       ),
       for (final role in UserRole.values) _roleShell(role),
     ],
@@ -81,6 +93,7 @@ Widget _pageFor(NavItem item) => switch (item.path) {
   AppRoutes.hrEmployees => EmployeeListScreen.create(),
   AppRoutes.adminCompanies => CompanyListScreen.create(),
   AppRoutes.adminServices => BuildingServicesScreen.create(),
+  AppRoutes.adminPoints => AdminPointsScreen.create(),
   AppRoutes.employeeProfile ||
   AppRoutes.hrProfile ||
   AppRoutes.adminProfile => ProfileScreen.create(),

@@ -41,6 +41,9 @@ class MockDatabase {
   /// mock; Supabase Auth stores hashed passwords on the server.
   final Map<String, String> passwords = {};
 
+  /// userId -> initial temporary password, cleared once the employee changes it.
+  final Map<String, String> initialPasswords = {};
+
   int _sequence = 0;
 
   final _changes = StreamController<String>.broadcast();

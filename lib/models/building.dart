@@ -19,9 +19,22 @@ class Building {
     required this.id,
     required this.name,
     required this.geofence,
+    this.totalFloors = 10,
   });
 
   final String id;
   final String name;
   final GeoFence geofence;
+  final int totalFloors;
+
+  Building copyWith({
+    String? name,
+    GeoFence? geofence,
+    int? totalFloors,
+  }) => Building(
+    id: id,
+    name: name ?? this.name,
+    geofence: geofence ?? this.geofence,
+    totalFloors: totalFloors ?? this.totalFloors,
+  );
 }

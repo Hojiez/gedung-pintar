@@ -33,6 +33,15 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, AppStrings.signIn));
     await tester.pumpAndSettle();
 
+    expect(find.text(AppStrings.changePasswordTitle), findsOneWidget);
+    final newPwFields = find.byType(TextFormField);
+    await tester.enterText(newPwFields.at(0), 'rahasia123');
+    await tester.enterText(newPwFields.at(1), 'rahasia123');
+    await tester.tap(
+      find.widgetWithText(FilledButton, AppStrings.saveNewPassword),
+    );
+    await tester.pumpAndSettle();
+
     expect(find.text('Halo, Nando'), findsOneWidget);
     expect(find.text('150 poin'), findsOneWidget);
     expect(find.text('Bonus selamat datang'), findsOneWidget);
@@ -95,15 +104,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.accountsCreatedTitle), findsOneWidget);
-    await tester.tap(find.text(AppStrings.downloadPasswords));
-    await tester.pumpAndSettle();
-    expect(
-      files.saved['password_karyawan.csv'],
-      contains('Impor Satu,i1@x.test,EMP-003,'),
-    );
+    expect(find.text(AppStrings.downloadPasswords), findsNothing);
+    expect(find.text(AppStrings.copyAll), findsOneWidget);
     await tester.tap(find.text(AppStrings.close));
     await tester.pumpAndSettle();
     expect(find.text('4 ${AppStrings.employeeCount}'), findsOneWidget);
+    expect(find.byTooltip(AppStrings.viewInitialPassword), findsNWidgets(2));
   });
 
   testWidgets('an import with bad rows saves nothing and lists the rows', (

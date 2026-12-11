@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/result.dart';
+import '../../../data/repositories/attendance_repository.dart';
 import '../../../data/repositories/company_repository.dart';
 import '../../../data/repositories/employee_repository.dart';
 import '../../../models/app_user.dart';
@@ -15,11 +16,13 @@ class EmployeeListViewModel extends ChangeNotifier {
     required this.user,
     required this._employees,
     required this._companies,
+    required this._attendance,
   });
 
   final AppUser user;
   final EmployeeRepository _employees;
   final CompanyRepository _companies;
+  final AttendanceRepository _attendance;
   bool _disposed = false;
 
   bool isLoading = false;
@@ -53,6 +56,16 @@ class EmployeeListViewModel extends ChangeNotifier {
   Future<Result<List<NewEmployeeAccount>>> importEmployees(
     List<EmployeeDraft> drafts,
   ) => _save(() => _employees.importEmployees(user, drafts));
+
+  Future<Result<String?>> getInitialPassword(String employeeId) =>
+      _employees.getInitialPassword(user, employeeId);
+
+  Future<Result<void>> requestPasswordReset(String employeeId) =>
+      _save(() => _employees.requestPasswordReset(user, employeeId));
+
+  /// HR only: resets today's attendance for an employee.
+  Future<Result<void>> resetAttendance(String employeeId) =>
+      _save(() => _attendance.resetTodayAttendance(user, employeeId));
 
   /// Runs a save, then refreshes the list if it worked.
   Future<Result<T>> _save<T>(Future<Result<T>> Function() action) async {

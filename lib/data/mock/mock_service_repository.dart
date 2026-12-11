@@ -18,4 +18,37 @@ class MockServiceRepository implements ServiceRepository {
         .toList();
     return Result.ok(List.unmodifiable(list));
   }
+
+  @override
+  Future<Result<ServiceItem>> createService(
+    AppUser requester, {
+    required String name,
+    required int priceRupiah,
+    required ServiceCategory category,
+  }) async {
+    await _db.simulateLatency();
+    if (requester.role != UserRole.adminGedung) {
+      return const Result.err(PermissionDenied());
+    }
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) {
+      return const Result.err(
+        ValidationFailure('Nama produk/layanan wajib diisi.'),
+      );
+    }
+    if (priceRupiah < 0) {
+      return const Result.err(
+        ValidationFailure('Harga tidak boleh negatif.'),
+      );
+    }
+    final item = ServiceItem(
+      id: _db.nextId('svc'),
+      buildingId: requester.buildingId,
+      name: cleanName,
+      priceRupiah: priceRupiah,
+      category: category,
+    );
+    _db.services.add(item);
+    return Result.ok(item);
+  }
 }

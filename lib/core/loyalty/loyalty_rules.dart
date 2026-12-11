@@ -1,5 +1,8 @@
 import 'dart:math';
 
+/// How a building admin can adjust an employee's points.
+enum PointAdjustmentMode { add, subtract, set }
+
 /// All point rules in one place, so they are easy to explain and change.
 ///
 /// Earning:
@@ -15,6 +18,19 @@ abstract final class LoyaltyRules {
   static const streakStepBonus = 10;
   static const streakMaxBonus = 50;
   static const welcomeBonus = 150;
+
+  static const otherReasonLabel = 'Lainnya';
+
+  /// Default preset reasons for manual admin point adjustments.
+  static const adjustmentReasonPresets = [
+    'Bonus Event / Promo Gedung',
+    'Apresiasi Kinerja / Partisipasi',
+    'Kompensasi Kendala Layanan',
+    'Koreksi Sistem / Selisih Poin',
+    'Hadiah Aktivitas / Tantangan',
+    'Penyesuaian Pelanggaran',
+    otherReasonLabel,
+  ];
 
   /// Points for a purchase of [rupiah].
   static int pointsForPurchase(int rupiah) => rupiah ~/ rupiahPerPoint;

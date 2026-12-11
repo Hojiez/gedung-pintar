@@ -30,9 +30,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, AppStrings.placeOrder));
     await tester.pumpAndSettle();
+    // The order form needs a phone number; then the receipt is shown.
+    await tester.enterText(find.widgetWithText(TextFormField, 'No. HP'), '0812');
     await tester.tap(find.text(AppStrings.confirm));
     await tester.pumpAndSettle();
-    expect(find.text(AppStrings.orderSuccess), findsOneWidget);
+    expect(find.text('Struk Pesanan'), findsOneWidget);
+    await tester.tap(find.text(AppStrings.close));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text(AppStrings.tabHistory));
     await tester.pumpAndSettle();

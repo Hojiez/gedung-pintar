@@ -20,12 +20,17 @@ class HomeScreen extends StatelessWidget {
 
   /// Creates the screen together with its view model.
   static Widget create() => ChangeNotifierProvider(
-    create: (context) => HomeViewModel(
-      user: context.read<SessionController>().currentUser!,
-      loyalty: context.read(),
-      attendance: context.read(),
-      companies: context.read(),
-    )..load(),
+    create: (context) {
+      final session = context.read<SessionController>();
+      session.refreshCurrentUser();
+      return HomeViewModel(
+        user: session.currentUser!,
+        loyalty: context.read(),
+        attendance: context.read(),
+        companies: context.read(),
+        location: context.read(),
+      )..load();
+    },
     child: const HomeScreen(),
   );
 
@@ -90,6 +95,7 @@ class _TopCards extends StatelessWidget {
       checkedInAt: vm.todayCheckIn?.checkInAt,
       isBusy: vm.isCheckingIn,
       onCheckIn: vm.checkIn,
+      onResetDemo: vm.hasCheckedInToday ? vm.resetTodayAttendance : null,
     );
     return LayoutBuilder(
       builder: (context, constraints) {

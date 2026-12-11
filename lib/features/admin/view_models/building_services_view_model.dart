@@ -14,6 +14,7 @@ class BuildingServicesViewModel extends ChangeNotifier {
   bool _disposed = false;
 
   bool isLoading = false;
+  bool isSaving = false;
   AppFailure? loadError;
   List<ServiceItem> services = const [];
 
@@ -29,6 +30,27 @@ class BuildingServicesViewModel extends ChangeNotifier {
     }
     isLoading = false;
     _notify();
+  }
+
+  Future<Result<ServiceItem>> createService({
+    required String name,
+    required int priceRupiah,
+    required ServiceCategory category,
+  }) async {
+    isSaving = true;
+    _notify();
+    final result = await _services.createService(
+      user,
+      name: name,
+      priceRupiah: priceRupiah,
+      category: category,
+    );
+    if (result case Ok(:final value)) {
+      services = [...services, value];
+    }
+    isSaving = false;
+    _notify();
+    return result;
   }
 
   void _notify() {

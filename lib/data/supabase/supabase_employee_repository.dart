@@ -100,9 +100,42 @@ class SupabaseEmployeeRepository implements EmployeeRepository {
             name: a['name'] as String,
             email: a['email'] as String,
             employeeNumber: a['employee_number'] as String,
+            mustChangePassword: true,
           ),
           temporaryPassword: a['password'] as String,
         ),
     ]);
+  }
+
+  @override
+  Future<Result<String?>> getInitialPassword(
+    AppUser requester,
+    String employeeId,
+  ) async {
+    if (requester.role != UserRole.hr || requester.companyId == null) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard<String?>(
+      () async => await _client.rpc(
+        'get_employee_initial_password',
+        params: {'p_employee_id': employeeId},
+      ) as String?,
+    );
+  }
+
+  @override
+  Future<Result<void>> requestPasswordReset(
+    AppUser requester,
+    String employeeId,
+  ) async {
+    if (requester.role != UserRole.hr || requester.companyId == null) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard<void>(
+      () async => await _client.rpc(
+        'request_employee_password_reset',
+        params: {'p_employee_id': employeeId},
+      ),
+    );
   }
 }

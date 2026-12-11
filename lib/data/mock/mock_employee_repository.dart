@@ -81,6 +81,43 @@ class MockEmployeeRepository implements EmployeeRepository {
     return Result.ok([for (final draft in drafts) _create(requester, draft)]);
   }
 
+  @override
+  Future<Result<String?>> getInitialPassword(
+    AppUser requester,
+    String employeeId,
+  ) async {
+    await _db.simulateLatency();
+    if (!_isHr(requester)) return const Result.err(PermissionDenied());
+    final target = _db.users.where((u) => u.id == employeeId).firstOrNull;
+    if (target == null ||
+        target.role != UserRole.employee ||
+        target.companyId != requester.companyId) {
+      return const Result.err(NotFound('Karyawan tidak ditemukan.'));
+    }
+    if (!target.mustChangePassword) return const Result.ok(null);
+    return Result.ok(_db.initialPasswords[employeeId]);
+  }
+
+  @override
+  Future<Result<void>> requestPasswordReset(
+    AppUser requester,
+    String employeeId,
+  ) async {
+    await _db.simulateLatency();
+    if (!_isHr(requester)) return const Result.err(PermissionDenied());
+    final index = _db.users.indexWhere((u) => u.id == employeeId);
+    if (index == -1) {
+      return const Result.err(NotFound('Karyawan tidak ditemukan.'));
+    }
+    final target = _db.users[index];
+    if (target.role != UserRole.employee ||
+        target.companyId != requester.companyId) {
+      return const Result.err(NotFound('Karyawan tidak ditemukan.'));
+    }
+    _db.users[index] = target.copyWith(passwordResetRequestedAt: _db.now());
+    return const Result.ok(null);
+  }
+
   bool _isHr(AppUser user) =>
       user.role == UserRole.hr && user.companyId != null;
 
@@ -124,11 +161,13 @@ class MockEmployeeRepository implements EmployeeRepository {
       name: draft.name.trim(),
       email: _normalizeEmail(draft.email),
       employeeNumber: _nextEmployeeNumber(requester.companyId),
+      mustChangePassword: true,
     );
     final password = _generatePassword();
     _db
       ..users.add(user)
       ..passwords[user.email] = password
+      ..initialPasswords[user.id] = password
       // Every new employee gets a points account with the welcome bonus,
       // same as the seeded users. With Supabase this belongs in the same
       // database function that creates the user.

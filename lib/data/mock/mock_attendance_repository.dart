@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../core/loyalty/loyalty_rules.dart';
 import '../../core/loyalty/streak.dart';
 import '../../core/result.dart';
@@ -13,10 +15,34 @@ class MockAttendanceRepository implements AttendanceRepository {
   final MockDatabase _db;
 
   @override
-  Future<Result<AttendanceRecord>> checkIn(AppUser requester) async {
+  Future<Result<AttendanceRecord>> checkIn(
+    AppUser requester, {
+    double? latitude,
+    double? longitude,
+  }) async {
     await _db.simulateLatency();
     if (requester.companyId == null) {
       return const Result.err(PermissionDenied());
+    }
+    if (latitude != null && longitude != null) {
+      final building = _db.buildings
+          .where((b) => b.id == requester.buildingId)
+          .firstOrNull;
+      if (building != null) {
+        final dist = _distanceMeters(
+          latitude,
+          longitude,
+          building.geofence.latitude,
+          building.geofence.longitude,
+        );
+        if (dist > building.geofence.radiusMeters) {
+          return Result.err(
+            ValidationFailure(
+              'Anda berada di luar area gedung (${dist.round()} m, maksimal ${building.geofence.radiusMeters.round()} m).',
+            ),
+          );
+        }
+      }
     }
     final now = _db.now();
     final alreadyToday = _db.attendance.any(
@@ -26,6 +52,23 @@ class MockAttendanceRepository implements AttendanceRepository {
       return const Result.err(ValidationFailure('Anda sudah absen hari ini.'));
     }
     return Result.ok(recordCheckIn(requester, now));
+  }
+
+  static double _distanceMeters(
+    double lat1,
+    double lng1,
+    double lat2,
+    double lng2,
+  ) {
+    const r = 6371000.0;
+    final dLat = (lat2 - lat1) * pi / 180;
+    final dLng = (lng2 - lng1) * pi / 180;
+    final a = sin(dLat / 2) * sin(dLat / 2) +
+        cos(lat1 * pi / 180) *
+            cos(lat2 * pi / 180) *
+            sin(dLng / 2) *
+            sin(dLng / 2);
+    return 2 * r * asin(sqrt(a));
   }
 
   /// Saves a check-in at [at] and adds the streak bonus when it completes
@@ -69,6 +112,22 @@ class MockAttendanceRepository implements AttendanceRepository {
   Future<Result<StreakStatus>> getMyStreak(AppUser requester) async {
     await _db.simulateLatency();
     return Result.ok(computeStreak(_myCheckIns(requester), _db.now()));
+  }
+
+  @override
+  Future<Result<void>> resetTodayAttendance(
+    AppUser requester,
+    String employeeId,
+  ) async {
+    await _db.simulateLatency();
+    if (requester.role != UserRole.hr || requester.companyId == null) {
+      return const Result.err(PermissionDenied());
+    }
+    final now = _db.now();
+    _db.attendance.removeWhere(
+      (a) => a.userId == employeeId && isSameDay(a.checkInAt, now),
+    );
+    return const Result.ok(null);
   }
 
   @override

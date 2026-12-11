@@ -14,6 +14,7 @@ class OrderCard extends StatelessWidget {
     required this.order,
     this.onContinuePayment,
     this.onCheckPayment,
+    this.onViewReceipt,
   });
 
   final Order order;
@@ -21,6 +22,7 @@ class OrderCard extends StatelessWidget {
   /// Shown for an order waiting for online payment (mobile app).
   final VoidCallback? onContinuePayment;
   final VoidCallback? onCheckPayment;
+  final VoidCallback? onViewReceipt;
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +71,7 @@ class OrderCard extends StatelessWidget {
                       ],
                     ],
                   ),
-                  if (onContinuePayment != null || onCheckPayment != null) ...[
+                  if (onContinuePayment != null || onCheckPayment != null || onViewReceipt != null) ...[
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -84,6 +86,12 @@ class OrderCard extends StatelessWidget {
                           OutlinedButton(
                             onPressed: onCheckPayment,
                             child: const Text(AppStrings.paymentCheck),
+                          ),
+                        if (onViewReceipt != null)
+                          OutlinedButton.icon(
+                            onPressed: onViewReceipt,
+                            icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                            label: const Text(AppStrings.viewReceipt),
                           ),
                       ],
                     ),

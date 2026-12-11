@@ -20,6 +20,7 @@ abstract final class AppStrings {
   static const navEmployees = 'Karyawan';
   static const navCompanies = 'Perusahaan';
   static const navRewards = 'Hadiah';
+  static const navPoints = 'Poin';
 
   static const logout = 'Keluar';
   static const retry = 'Coba lagi';
@@ -65,6 +66,21 @@ abstract final class AppStrings {
       'dipakai di versi web.';
   static const orderSuccess = 'Pembayaran berhasil. Poin sudah ditambahkan.';
   static const noOrders = 'Belum ada pesanan.';
+  static const viewReceipt = 'Lihat struk';
+  static const receiptTitle = 'Struk Pembayaran';
+  static const orderReceipt = 'Struk Pesanan';
+  static const paymentReceipts = 'Riwayat Struk';
+  static const laundryDropoffNote =
+      'Tinggalkan pakaian di drop-off point (tempat baju) di lantai Anda';
+
+  // Attendance
+  static const resetAttendanceDemo = 'Reset Absen (Demo)';
+  static const resetAttendance = 'Reset Absen';
+  static const resetAttendanceConfirmTitle = 'Reset absen karyawan?';
+  static const resetAttendanceConfirmBody =
+      'Absen hari ini akan dihapus. Karyawan bisa absen ulang.';
+  static const resetAttendanceSuccess = 'Absen berhasil direset.';
+  static const attendanceHistory = 'Riwayat Absen';
 
   // Online payment (Midtrans, mobile app)
   static const paymentNoteOnline =
@@ -160,4 +176,68 @@ abstract final class AppStrings {
       'Tidak ada yang disimpan. Perbaiki baris berikut di file, lalu upload lagi:';
   static const row = 'Baris';
   static const andMore = 'dan lainnya';
+
+  // HR: initial password view & in-app password reset
+  static const viewInitialPassword = 'Lihat password awal';
+  static const initialPasswordTitle = 'Password awal karyawan';
+  static const initialPasswordHint =
+      'Password ini hanya tersedia selama karyawan belum mengganti password.';
+  static const passwordAlreadyChanged = 'Password sudah diganti';
+  static const copyPassword = 'Salin password';
+  static const resetPassword = 'Reset password';
+  static const resetPasswordConfirmTitle = 'Reset password karyawan?';
+  static const resetPasswordConfirmBody =
+      'Karyawan akan mendapat notifikasi di aplikasi HP untuk segera '
+      'mengganti password akunnya.';
+  static const resetPasswordRequestedBadge = 'Reset password diminta';
+  static const resetPasswordSent =
+      'Permintaan reset password dikirim ke aplikasi karyawan.';
+
+  // Mandatory change password
+  static const changePasswordTitle = 'Buat Password Baru';
+  static const changePasswordFirstLoginBody =
+      'Anda masuk menggunakan password awal. Demi keamanan, wajib ganti '
+      'password sebelum melanjutkan.';
+  static const changePasswordResetBody =
+      'HR meminta Anda mereset password akun ini. Silakan buat password baru '
+      'untuk melanjutkan.';
+  static const newPassword = 'Password baru';
+  static const confirmNewPassword = 'Konfirmasi password baru';
+  static const passwordTooShort = 'Password minimal 6 karakter.';
+  static const passwordMismatch = 'Konfirmasi password tidak cocok.';
+  static const saveNewPassword = 'Simpan password baru';
+  static const passwordChangedSuccess = 'Password berhasil diperbarui.';
+
+  // Admin: points adjustment
+  static const adminPointsSubtitle =
+      'Tambah, kurangi, atau atur poin karyawan di gedung ini.';
+  static const searchEmployeeHint = 'Cari nama, email, nomor, atau perusahaan';
+  static const adjustPoints = 'Atur poin';
+  static const adjustPointsTitle = 'Atur Poin Karyawan';
+  static const currentPoints = 'Poin saat ini';
+  static const modeAdd = 'Tambah';
+  static const modeSubtract = 'Kurangi';
+  static const modeSet = 'Set Poin';
+  static const pointsAmountLabel = 'Jumlah poin';
+  static const targetPointsLabel = 'Target saldo poin';
+  static const pointsReasonLabel = 'Alasan';
+  static const customReasonLabel = 'Tulis alasan lainnya';
+  static const customReasonRequired = 'Alasan lainnya wajib diisi.';
+  static const invalidPointsAmount = 'Masukkan angka poin yang valid.';
+  static const pointsResultPreview = 'Saldo setelah diubah';
+  static const pointsAdjusted = 'Poin karyawan berhasil diperbarui.';
+
+  // Profile edit & security
+  static const editProfile = 'Edit profil';
+  static const editProfileTitle = 'Edit Profil';
+  static const phone = 'No. HP';
+  static const phoneHint = 'Contoh: 081234567890';
+  static const avatarUrl = 'Link foto profil (URL)';
+  static const avatarUrlHint = 'https://contoh.com/foto.jpg';
+  static const invalidAvatarUrl =
+      'Link foto profil harus diawali http:// atau https://.';
+  static const notSet = 'Belum diisi';
+  static const profileUpdated = 'Profil berhasil diperbarui.';
+  static const changePasswordAction = 'Ganti password';
+  static const securitySection = 'Keamanan';
 }

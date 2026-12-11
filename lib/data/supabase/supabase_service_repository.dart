@@ -22,4 +22,29 @@ class SupabaseServiceRepository implements ServiceRepository {
         .order('price_rupiah', ascending: false);
     return [for (final r in rows) serviceFromRow(r)];
   });
+
+  @override
+  Future<Result<ServiceItem>> createService(
+    AppUser requester, {
+    required String name,
+    required int priceRupiah,
+    required ServiceCategory category,
+  }) async {
+    if (requester.role != UserRole.adminGedung) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard(() async {
+      final id = await _client.rpc(
+        'admin_create_service',
+        params: {
+          'p_name': name,
+          'p_price_rupiah': priceRupiah,
+          'p_category': category.name,
+        },
+      ) as String;
+      return serviceFromRow(
+        await _client.from('services').select().eq('id', id).single(),
+      );
+    });
+  }
 }

@@ -15,6 +15,10 @@ class AppUser {
     required this.name,
     required this.email,
     this.employeeNumber,
+    this.avatarUrl,
+    this.phone,
+    this.mustChangePassword = false,
+    this.passwordResetRequestedAt,
   });
 
   final String id;
@@ -28,4 +32,44 @@ class AppUser {
 
   /// The company's own staff number, e.g. "EMP-001". Null for the admin.
   final String? employeeNumber;
+
+  /// Optional profile picture URL.
+  final String? avatarUrl;
+
+  /// Optional phone number.
+  final String? phone;
+
+  /// True for newly created employee accounts until they set their own password.
+  final bool mustChangePassword;
+
+  /// Set when HR requests a password reset; cleared once the user changes it.
+  final DateTime? passwordResetRequestedAt;
+
+  bool get needsPasswordChange =>
+      mustChangePassword || passwordResetRequestedAt != null;
+
+  AppUser copyWith({
+    String? name,
+    String? avatarUrl,
+    bool clearAvatarUrl = false,
+    String? phone,
+    bool clearPhone = false,
+    bool? mustChangePassword,
+    DateTime? passwordResetRequestedAt,
+    bool clearPasswordResetRequestedAt = false,
+  }) => AppUser(
+    id: id,
+    buildingId: buildingId,
+    companyId: companyId,
+    role: role,
+    name: name ?? this.name,
+    email: email,
+    employeeNumber: employeeNumber,
+    avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
+    phone: clearPhone ? null : (phone ?? this.phone),
+    mustChangePassword: mustChangePassword ?? this.mustChangePassword,
+    passwordResetRequestedAt: clearPasswordResetRequestedAt
+        ? null
+        : (passwordResetRequestedAt ?? this.passwordResetRequestedAt),
+  );
 }

@@ -66,6 +66,30 @@ class CartPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.local_shipping_outlined,
+                size: 18,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Pengiriman terjadwal pukul 11.00 – 12.00 WIB (drop point per lantai).',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
         Text(
           vm.paysOnline ? AppStrings.paymentNoteOnline : AppStrings.paymentNote,
           style: theme.textTheme.bodySmall?.merge(muted),

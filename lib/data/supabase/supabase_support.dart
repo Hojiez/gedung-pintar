@@ -81,11 +81,18 @@ AppUser userFromRow(Row r) => AppUser(
   name: r['name'] as String,
   email: r['email'] as String,
   employeeNumber: r['employee_number'] as String?,
+  avatarUrl: r['avatar_url'] as String?,
+  phone: r['phone'] as String?,
+  mustChangePassword: (r['must_change_password'] as bool?) ?? false,
+  passwordResetRequestedAt: r['password_reset_requested_at'] == null
+      ? null
+      : _time(r['password_reset_requested_at']),
 );
 
 Building buildingFromRow(Row r) => Building(
   id: r['id'] as String,
   name: r['name'] as String,
+  totalFloors: (r['total_floors'] as num?)?.toInt() ?? 10,
   geofence: GeoFence(
     latitude: (r['latitude'] as num).toDouble(),
     longitude: (r['longitude'] as num).toDouble(),
