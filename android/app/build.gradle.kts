@@ -46,6 +46,12 @@ android {
 
     buildTypes {
         release {
+            // R8 stripped parts of ML Kit (face detection): in the release
+            // build every camera frame failed with a NullPointerException
+            // ("Getting Image failed"). Debug builds worked. Turned off
+            // until proper keep rules exist; costs some APK size.
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = if (releaseKeystore != null) {
                 signingConfigs.getByName("release")
             } else {
