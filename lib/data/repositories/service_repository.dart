@@ -13,4 +13,14 @@ abstract interface class ServiceRepository {
     required int priceRupiah,
     required ServiceCategory category,
   });
+
+  /// Building admin: change a product's name, price and category. Orders
+  /// already placed keep the name and price they were bought at.
+  Future<Result<ServiceItem>> updateService(
+    AppUser requester, {
+    required String id,
+    required String name,
+    required int priceRupiah,
+    required ServiceCategory category,
+  });
 }

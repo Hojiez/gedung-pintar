@@ -12,6 +12,7 @@ import 'package:gedung_pintar/data/mock/mock_service_repository.dart';
 import 'package:gedung_pintar/features/admin/view_models/building_services_view_model.dart';
 import 'package:gedung_pintar/features/admin/view_models/company_list_view_model.dart';
 import 'package:gedung_pintar/models/company.dart';
+import 'package:gedung_pintar/models/service_item.dart';
 
 import '../../helpers.dart';
 
@@ -351,6 +352,133 @@ void main() {
     final card = tester.getSize(find.byType(Card).first);
     final rows = tester.getSize(find.byType(ListTile).first).height * 10;
     expect(card.height, lessThan(rows + 40));
+  });
+
+  group('product search, filter and edit', () {
+    BuildingServicesViewModel vmFor(MockDatabase db) => BuildingServicesViewModel(
+      user: userById(db, 'user-admin'),
+      services: MockServiceRepository(db),
+    );
+
+    test('search ignores case, the category filter narrows, clear resets', () async {
+      final vm = vmFor(freshDb());
+      await vm.load();
+      expect(vm.visible, hasLength(5));
+
+      vm.setQuery('  GALON ');
+      expect(vm.visible.map((s) => s.name), ['Galon Air Mineral 19L']);
+
+      vm.setQuery('');
+      vm.setCategory(ServiceCategory.vending);
+      expect(vm.visible.map((s) => s.name), ['Minuman Kaleng', 'Snack Ringan']);
+      expect(vm.countIn(ServiceCategory.vending), 2);
+
+      vm.setQuery('snack'); // both together
+      expect(vm.visible.map((s) => s.name), ['Snack Ringan']);
+
+      vm.clearFilters();
+      expect(vm.visible, hasLength(5));
+      expect(vm.isFiltering, isFalse);
+      vm.dispose();
+    });
+
+    test('editing changes the product in place and keeps the filter', () async {
+      final db = freshDb();
+      final vm = vmFor(db);
+      await vm.load();
+      vm.setCategory(ServiceCategory.market);
+      final roti = vm.services.firstWhere((s) => s.name == 'Roti Isi');
+      unwrap(
+        await vm.updateService(
+          roti.id,
+          name: ' Roti Isi Coklat ',
+          priceRupiah: 17000,
+          category: ServiceCategory.market,
+        ),
+      );
+      expect(vm.visible.map((s) => s.name), contains('Roti Isi Coklat'));
+      expect(vm.services, hasLength(5)); // edited, not added
+      expect(db.services.firstWhere((s) => s.id == roti.id).priceRupiah, 17000);
+      vm.dispose();
+    });
+
+    test('bad edits and other buildings are rejected', () async {
+      final db = freshDb();
+      db.services.add(
+        const ServiceItem(
+          id: 'svc-other',
+          buildingId: 'bld-2',
+          name: 'Produk Gedung Lain',
+          priceRupiah: 1000,
+          category: ServiceCategory.market,
+        ),
+      );
+      final repo = MockServiceRepository(db);
+      final admin = userById(db, 'user-admin');
+      final own = db.services.first;
+      Future<Result<ServiceItem>> edit(String id, {String name = 'X', int price = 1}) =>
+          repo.updateService(
+            admin,
+            id: id,
+            name: name,
+            priceRupiah: price,
+            category: ServiceCategory.market,
+          );
+      expect(failureOf(await edit(own.id, name: '  ')), isA<ValidationFailure>());
+      expect(failureOf(await edit(own.id, price: -1)), isA<ValidationFailure>());
+      expect(failureOf(await edit('svc-other')), isA<NotFound>());
+      expect(db.services.firstWhere((s) => s.id == 'svc-other').name, 'Produk Gedung Lain');
+      expect(
+        failureOf(
+          await repo.updateService(
+            userById(db, 'user-hr-a'),
+            id: own.id,
+            name: 'X',
+            priceRupiah: 1,
+            category: ServiceCategory.market,
+          ),
+        ),
+        isA<PermissionDenied>(),
+      );
+    });
+
+    testWidgets('admin searches, filters and edits a product', (tester) async {
+      await pumpGedungApp(tester);
+      await loginAs(tester, 'Admin Gedung Demo');
+      await tester.tap(find.text(AppStrings.navServices).first);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'galon');
+      await tester.pumpAndSettle();
+      expect(find.text('Galon Air Mineral 19L'), findsOneWidget);
+      expect(find.text('Roti Isi'), findsNothing);
+      expect(find.text('1 dari 5 ${AppStrings.serviceCount}'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Hapus pencarian'));
+      await tester.pumpAndSettle();
+      expect(find.text('Roti Isi'), findsOneWidget);
+
+      await tester.tap(find.text('Vending (2)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Snack Ringan'), findsOneWidget);
+      expect(find.text('Roti Isi'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada produk yang cocok.'), findsOneWidget);
+      await tester.tap(find.text('Hapus filter'));
+      await tester.pumpAndSettle();
+      expect(find.text('Roti Isi'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Edit Roti Isi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Produk / Layanan'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).at(1), '17000');
+      await tester.tap(find.text(AppStrings.save));
+      await tester.pumpAndSettle();
+      expect(find.text('Rp17.000'), findsOneWidget);
+      expect(find.text('"Roti Isi" diperbarui.'), findsOneWidget);
+    });
   });
 
   testWidgets('admin pages show companies and services', (tester) async {

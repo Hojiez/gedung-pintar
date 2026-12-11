@@ -8,13 +8,17 @@ import '../../../models/service_item.dart';
 
 /// One service in the admin's list.
 class ServiceTile extends StatelessWidget {
-  const ServiceTile({super.key, required this.service});
+  const ServiceTile({super.key, required this.service, this.onEdit});
 
   final ServiceItem service;
+
+  /// Tapping the row (or the pencil) edits the product.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
     return ListTile(
+      onTap: onEdit,
       title: Text(
         service.name,
         style: const TextStyle(fontWeight: FontWeight.w600),
@@ -26,19 +30,32 @@ class ServiceTile extends StatelessWidget {
           child: CategoryBadge(category: service.category),
         ),
       ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            Formatters.rupiah(service.priceRupiah),
-            style: const TextStyle(fontWeight: FontWeight.w700),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                Formatters.rupiah(service.priceRupiah),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              PointsLabel(
+                points: LoyaltyRules.pointsForPurchase(service.priceRupiah),
+                prefix: '+',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
           ),
-          PointsLabel(
-            points: LoyaltyRules.pointsForPurchase(service.priceRupiah),
-            prefix: '+',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          if (onEdit != null) ...[
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: 'Edit ${service.name}',
+              onPressed: onEdit,
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
         ],
       ),
     );

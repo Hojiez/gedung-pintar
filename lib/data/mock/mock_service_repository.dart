@@ -51,4 +51,43 @@ class MockServiceRepository implements ServiceRepository {
     _db.services.add(item);
     return Result.ok(item);
   }
+
+  @override
+  Future<Result<ServiceItem>> updateService(
+    AppUser requester, {
+    required String id,
+    required String name,
+    required int priceRupiah,
+    required ServiceCategory category,
+  }) async {
+    await _db.simulateLatency();
+    if (requester.role != UserRole.adminGedung) {
+      return const Result.err(PermissionDenied());
+    }
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) {
+      return const Result.err(
+        ValidationFailure('Nama produk/layanan wajib diisi.'),
+      );
+    }
+    if (priceRupiah < 0) {
+      return const Result.err(ValidationFailure('Harga tidak boleh negatif.'));
+    }
+    // Only products of the admin's own building can be edited.
+    final index = _db.services.indexWhere(
+      (s) => s.id == id && s.buildingId == requester.buildingId,
+    );
+    if (index == -1) {
+      return const Result.err(NotFound('Produk tidak ditemukan di gedung ini.'));
+    }
+    final updated = ServiceItem(
+      id: id,
+      buildingId: requester.buildingId,
+      name: cleanName,
+      priceRupiah: priceRupiah,
+      category: category,
+    );
+    _db.services[index] = updated;
+    return Result.ok(updated);
+  }
 }

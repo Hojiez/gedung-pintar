@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -12,9 +11,11 @@ import '../../../core/widgets/page_scaffold.dart';
 import '../../../models/service_item.dart';
 import '../view_models/building_services_view_model.dart';
 import '../widgets/admin_list_card.dart';
+import '../widgets/service_form_dialog.dart';
 import '../widgets/service_tile.dart';
 
-/// Building admin: services/products offered in the building.
+/// Building admin: services/products offered in the building. Search and
+/// filter by category, then tap a product to edit it.
 class BuildingServicesScreen extends StatelessWidget {
   const BuildingServicesScreen({super.key});
 
@@ -29,6 +30,7 @@ class BuildingServicesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<BuildingServicesViewModel>();
+    final shown = vm.visible;
     return PageScaffold(
       title: AppStrings.navServices,
       child: AsyncBody(
@@ -47,14 +49,61 @@ class BuildingServicesScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
+            _SearchField(query: vm.query, onChanged: vm.setQuery),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                ChoiceChip(
+                  label: Text('Semua (${vm.services.length})'),
+                  selected: vm.category == null,
+                  onSelected: (_) => vm.setCategory(null),
+                ),
+                for (final c in ServiceCategory.values)
+                  ChoiceChip(
+                    avatar: Icon(c.icon, size: 16),
+                    label: Text('${c.label} (${vm.countIn(c)})'),
+                    selected: vm.category == c,
+                    onSelected: (_) =>
+                        vm.setCategory(vm.category == c ? null : c),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Expanded(
               child: AdminListCard(
-                subtitle: '${vm.services.length} ${AppStrings.serviceCount}',
-                emptyState: const EmptyState(
-                  icon: Icons.storefront_outlined,
-                  message: AppStrings.noBuildingServices,
-                ),
-                children: [for (final s in vm.services) ServiceTile(service: s)],
+                subtitle: vm.isFiltering
+                    ? '${shown.length} dari ${vm.services.length} '
+                          '${AppStrings.serviceCount}'
+                    : '${vm.services.length} ${AppStrings.serviceCount}',
+                emptyState: vm.isFiltering
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const EmptyState(
+                            icon: Icons.search_off,
+                            message: 'Tidak ada produk yang cocok.',
+                          ),
+                          TextButton(
+                            onPressed: vm.clearFilters,
+                            child: const Text('Hapus filter'),
+                          ),
+                        ],
+                      )
+                    : const EmptyState(
+                        icon: Icons.storefront_outlined,
+                        message: AppStrings.noBuildingServices,
+                      ),
+                children: [
+                  for (final s in shown)
+                    ServiceTile(
+                      service: s,
+                      onEdit: vm.isSaving
+                          ? null
+                          : () => _editService(context, vm, s),
+                    ),
+                ],
               ),
             ),
           ],
@@ -64,96 +113,95 @@ class BuildingServicesScreen extends StatelessWidget {
   }
 }
 
+/// Search box whose text also clears when the view model's filters are reset.
+class _SearchField extends StatefulWidget {
+  const _SearchField({required this.query, required this.onChanged});
+
+  final String query;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  late final _ctrl = TextEditingController(text: widget.query);
+
+  @override
+  void didUpdateWidget(_SearchField old) {
+    super.didUpdateWidget(old);
+    if (widget.query != _ctrl.text) _ctrl.text = widget.query;
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: _ctrl,
+      onChanged: widget.onChanged,
+      decoration: InputDecoration(
+        hintText: 'Cari produk atau layanan',
+        prefixIcon: const Icon(Icons.search),
+        suffixIcon: widget.query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(Icons.close),
+                onPressed: () => widget.onChanged(''),
+              ),
+      ),
+    );
+  }
+}
+
+void _show(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
 Future<void> _addService(
   BuildContext context,
   BuildingServicesViewModel vm,
 ) async {
-  final formKey = GlobalKey<FormState>();
-  final nameCtrl = TextEditingController();
-  final priceCtrl = TextEditingController();
-  var category = ServiceCategory.market;
-
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: const Text('Tambah Produk / Layanan'),
-        content: SizedBox(
-          width: 400,
-          child: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Nama produk / layanan',
-                    hintText: 'Contoh: Aqua Galon 19L',
-                  ),
-                  validator: (v) => (v ?? '').trim().isEmpty
-                      ? 'Nama produk wajib diisi.'
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: priceCtrl,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: const InputDecoration(
-                    labelText: 'Harga (Rp)',
-                    prefixText: 'Rp ',
-                  ),
-                  validator: (v) {
-                    final n = int.tryParse((v ?? '').trim());
-                    if (n == null || n < 0) return 'Harga tidak valid.';
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<ServiceCategory>(
-                  initialValue: category,
-                  decoration: const InputDecoration(labelText: 'Kategori'),
-                  items: [
-                    for (final c in ServiceCategory.values)
-                      DropdownMenuItem(value: c, child: Text(c.label)),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => category = v);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState?.validate() ?? false) {
-                Navigator.of(context).pop(true);
-              }
-            },
-            child: const Text(AppStrings.save),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  if (saved != true || !context.mounted) return;
+  final values = await showServiceForm(context);
+  if (values == null || !context.mounted) return;
   final result = await vm.createService(
-    name: nameCtrl.text,
-    priceRupiah: int.parse(priceCtrl.text.trim()),
-    category: category,
+    name: values.name,
+    priceRupiah: values.priceRupiah,
+    category: values.category,
   );
   if (!context.mounted) return;
-  final msg = switch (result) {
-    Ok(:final value) => '"${value.name}" berhasil ditambahkan.',
-    Err(:final failure) => failure.message,
-  };
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  _show(
+    context,
+    switch (result) {
+      Ok(:final value) => '"${value.name}" berhasil ditambahkan.',
+      Err(:final failure) => failure.message,
+    },
+  );
+}
+
+Future<void> _editService(
+  BuildContext context,
+  BuildingServicesViewModel vm,
+  ServiceItem service,
+) async {
+  final values = await showServiceForm(context, initial: service);
+  if (values == null || !context.mounted) return;
+  final result = await vm.updateService(
+    service.id,
+    name: values.name,
+    priceRupiah: values.priceRupiah,
+    category: values.category,
+  );
+  if (!context.mounted) return;
+  _show(
+    context,
+    switch (result) {
+      Ok(:final value) => '"${value.name}" diperbarui.',
+      Err(:final failure) => failure.message,
+    },
+  );
 }
