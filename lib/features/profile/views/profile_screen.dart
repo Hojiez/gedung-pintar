@@ -336,12 +336,22 @@ class _DetailTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The value wraps inside the remaining width; as a ListTile trailing it
+    // took all the space and squeezed the label to one letter per line.
     return ListTile(
       leading: Icon(icon, color: Theme.of(context).colorScheme.secondary),
-      title: Text(label),
-      trailing: Text(
-        value,
-        style: const TextStyle(fontWeight: FontWeight.w600),
+      title: Row(
+        children: [
+          Text(label),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -35,7 +35,8 @@ class FaceRecognitionKit {
     String title = 'Enroll Face',
     Color? accentColor,
   }) {
-    return Navigator.of(context).push<EnrollmentResult>(
+    // patched: root navigator, so the camera covers the app's bottom bar
+    return Navigator.of(context, rootNavigator: true).push<EnrollmentResult>(
       MaterialPageRoute(
         builder: (_) => EnrollmentScreen(
           config: config,
@@ -67,7 +68,7 @@ class FaceRecognitionKit {
     String title = 'Live Recognition',
     Color? accentColor,
   }) {
-    return Navigator.of(context).push<DetectionResult>(
+    return Navigator.of(context, rootNavigator: true).push<DetectionResult>(
       MaterialPageRoute(
         builder: (_) => DetectionScreen(
           candidates: candidates,

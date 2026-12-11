@@ -45,6 +45,8 @@ abstract final class AppStrings {
   static const faceConsentTitle = 'Daftarkan wajah';
   static const faceConsentBody =
       'Untuk absen, wajahmu perlu didaftarkan dulu.\n\n'
+      'Sebelum mulai: lepas kacamata, topi, dan masker, pastikan cahaya cukup, '
+      'lalu hadap lurus ke kamera.\n\n'
       'Data wajah (angka, bukan foto) hanya disimpan di HP ini. Data ini tidak '
       'dikirim ke server mana pun, dan bisa dihapus kapan saja di Profil.\n\n'
       'Ini aplikasi demo. Kalau kamu tidak setuju, absen tidak bisa dilakukan.';

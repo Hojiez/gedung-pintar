@@ -71,7 +71,7 @@ class _EnrollmentScreenState extends State<EnrollmentScreen> {
 
   static final List<_PoseStep> _allSteps = [
     _PoseStep('Look straight ahead', 'the front view', Icons.face,
-        (yaw, pitch) => yaw.abs() < 8 && pitch.abs() < 12),
+        (yaw, pitch) => yaw.abs() < 12 && pitch.abs() < 20), // patched: looser
     // Front camera is mirrored, so a turn to the user's right yields a negative
     // yaw (and vice-versa). Map prompts to the user's real direction.
     _PoseStep('Turn your head right', 'the right profile', Icons.arrow_forward,
@@ -164,7 +164,14 @@ class _EnrollmentScreenState extends State<EnrollmentScreen> {
     try {
       final input =
           inputImageFromCameraImage(image, _controller!, _camera!);
-      if (input == null) return;
+      if (input == null) {
+        // patched: say why nothing happens instead of failing silently
+        if (mounted) {
+          setState(() => _status =
+              'Frame tidak didukung (raw ${image.format.raw}, planes ${image.planes.length})');
+        }
+        return;
+      }
       _rotationDegrees = input.rotationDegrees;
 
       final faces = await _faceDetector.processImage(input.inputImage);
@@ -209,9 +216,13 @@ class _EnrollmentScreenState extends State<EnrollmentScreen> {
         }
       } else {
         _stableFrames = 0;
-        if (mounted) setState(() => _status = step.label);
+        if (mounted) {
+          setState(() => _status =
+              '${step.label} (yaw ${yaw.round()}, pitch ${pitch.round()})');
+        }
       }
-    } catch (_) {
+    } catch (e) {
+      if (mounted) setState(() => _status = 'Error: $e');
     } finally {
       _isBusy = false;
     }
@@ -300,7 +311,12 @@ class _EnrollmentScreenState extends State<EnrollmentScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: IconThemeData(color: accent),
+        // patched: explicit close button (the implied back button drew a grey box)
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          icon: Icon(Icons.close, color: accent),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
         title: Text(
           widget.title,
           style: TextStyle(
