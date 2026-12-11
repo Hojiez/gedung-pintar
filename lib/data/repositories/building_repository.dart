@@ -23,6 +23,8 @@ abstract interface class BuildingRepository {
   });
 
   /// Building admin: add a new building. The admin manages it from then on.
+  /// With [copyCatalogFrom], the services and rewards of that building are
+  /// copied once; the two catalogs are independent afterwards.
   Future<Result<Building>> createBuilding(
     AppUser requester, {
     required String name,
@@ -30,5 +32,6 @@ abstract interface class BuildingRepository {
     required double latitude,
     required double longitude,
     double radiusMeters = 100,
+    String? copyCatalogFrom,
   });
 }

@@ -136,6 +136,7 @@ Future<void> _add(BuildContext context, BuildingsViewModel vm) async {
   final values = await showBuildingForm(
     context,
     start: active?.geofence,
+    copyCatalogFromName: active?.name,
   );
   if (values == null) return;
   final result = await vm.create(values);

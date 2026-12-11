@@ -9,10 +9,13 @@ import 'geofence_map.dart';
 
 /// Add or edit a building: name, number of floors and the attendance
 /// geofence. Pass [initial] to edit; otherwise [start] is where the map opens.
+/// [copyCatalogFromName] (new building only) offers to copy that building's
+/// services and rewards; it is on by default.
 Future<BuildingFormValues?> showBuildingForm(
   BuildContext context, {
   Building? initial,
   GeoFence? start,
+  String? copyCatalogFromName,
 }) {
   final geo = initial?.geofence ?? start;
   final nameCtrl = TextEditingController(text: initial?.name ?? '');
@@ -30,6 +33,7 @@ Future<BuildingFormValues?> showBuildingForm(
   );
   final formKey = GlobalKey<FormState>();
   String? locationError;
+  var copyCatalog = copyCatalogFromName != null;
 
   return showDialog<BuildingFormValues>(
     context: context,
@@ -65,6 +69,20 @@ Future<BuildingFormValues?> showBuildingForm(
                       return n == null || n < 1 ? 'Minimal 1 lantai.' : null;
                     },
                   ),
+                  if (copyCatalogFromName != null)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      value: copyCatalog,
+                      onChanged: (v) => setState(() => copyCatalog = v ?? false),
+                      title: Text(
+                        'Salin layanan & hadiah dari $copyCatalogFromName',
+                      ),
+                      subtitle: const Text(
+                        'Disalin sekali; setelah itu tiap gedung punya '
+                        'katalog sendiri.',
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   Text(
                     'Lokasi & geofence absen',
@@ -190,6 +208,7 @@ Future<BuildingFormValues?> showBuildingForm(
                     longitude: double.parse(lngCtrl.text.trim()),
                     radiusMeters: double.parse(radCtrl.text.trim()),
                   ),
+                  copyCatalog: copyCatalog,
                 ));
               }
             },

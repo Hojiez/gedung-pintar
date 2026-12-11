@@ -11,7 +11,7 @@ import 'mock_database.dart';
 
 class MockEmployeeRepository implements EmployeeRepository {
   MockEmployeeRepository(this._db, {String Function()? passwordGenerator})
-    : _generatePassword = passwordGenerator ?? _randomPassword;
+    : _generatePassword = passwordGenerator ?? randomPassword;
 
   final MockDatabase _db;
   final String Function() _generatePassword;
@@ -204,7 +204,7 @@ class MockEmployeeRepository implements EmployeeRepository {
   static String _normalizeEmail(String email) => email.trim().toLowerCase();
 
   /// 10 characters without look-alikes (0/O, 1/l/I).
-  static String _randomPassword() {
+  static String randomPassword() {
     const alphabet = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     final random = Random.secure();
     return List.generate(
