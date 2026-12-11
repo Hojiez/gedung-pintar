@@ -17,6 +17,7 @@ class AppUser {
     this.employeeNumber,
     this.avatarUrl,
     this.phone,
+    this.floor,
     this.mustChangePassword = false,
     this.passwordResetRequestedAt,
   });
@@ -38,6 +39,9 @@ class AppUser {
 
   /// Optional phone number.
   final String? phone;
+
+  /// The floor the employee works on (one of the company's floors), if HR set it.
+  final int? floor;
 
   /// True for newly created employee accounts until they set their own password.
   final bool mustChangePassword;
@@ -67,6 +71,7 @@ class AppUser {
     employeeNumber: employeeNumber,
     avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
     phone: clearPhone ? null : (phone ?? this.phone),
+    floor: floor,
     mustChangePassword: mustChangePassword ?? this.mustChangePassword,
     passwordResetRequestedAt: clearPasswordResetRequestedAt
         ? null

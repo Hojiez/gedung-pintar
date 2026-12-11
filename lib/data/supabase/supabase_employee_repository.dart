@@ -73,7 +73,12 @@ class SupabaseEmployeeRepository implements EmployeeRepository {
         'create_employees',
         params: {
           'p_rows': [
-            for (final d in drafts) {'name': d.name, 'email': d.email},
+            for (final d in drafts)
+              {
+                'name': d.name,
+                'email': d.email,
+                if (d.floor != null) 'floor': d.floor,
+              },
           ],
         },
       ) as Row,
@@ -100,6 +105,7 @@ class SupabaseEmployeeRepository implements EmployeeRepository {
             name: a['name'] as String,
             email: a['email'] as String,
             employeeNumber: a['employee_number'] as String,
+            floor: (a['floor'] as num?)?.toInt(),
             mustChangePassword: true,
           ),
           temporaryPassword: a['password'] as String,

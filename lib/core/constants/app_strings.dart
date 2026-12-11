@@ -184,6 +184,8 @@ abstract final class AppStrings {
   static const addEmployee = 'Tambah karyawan';
   static const employeeName = 'Nama karyawan';
   static const employeeNameHint = 'Contoh: Karyawan Demo Baru';
+  static const employeeFloor = 'Lantai kerja';
+  static const floorRequired = 'Pilih lantai karyawan.';
   static const nameRequired = 'Nama wajib diisi.';
   static const save = 'Simpan';
   static const employeeAdded = 'Karyawan berhasil ditambahkan.';

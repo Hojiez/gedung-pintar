@@ -73,8 +73,17 @@ class SupabaseBuildingRepository implements BuildingRepository {
           'p_radius_meters': radiusMeters,
         },
       ) as String;
-      return buildingFromRow(
-        await _client.from('buildings').select().eq('id', id).single(),
+      // Not read back: the policy only lets you see your own building, so
+      // the new tower is not visible to this account yet.
+      return Building(
+        id: id,
+        name: name.trim(),
+        totalFloors: totalFloors,
+        geofence: GeoFence(
+          latitude: latitude,
+          longitude: longitude,
+          radiusMeters: radiusMeters,
+        ),
       );
     });
   }

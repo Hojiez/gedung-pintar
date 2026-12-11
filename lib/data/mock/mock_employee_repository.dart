@@ -43,7 +43,7 @@ class MockEmployeeRepository implements EmployeeRepository {
   ) async {
     await _db.simulateLatency();
     if (!_isHr(requester)) return const Result.err(PermissionDenied());
-    final error = _validate(draft, takenEmails: {});
+    final error = _validate(requester, draft, takenEmails: {});
     if (error != null) return Result.err(ValidationFailure(error));
     return Result.ok(_create(requester, draft));
   }
@@ -70,7 +70,7 @@ class MockEmployeeRepository implements EmployeeRepository {
     final errors = <RowError>[];
     final emailsInFile = <String>{};
     for (final (index, draft) in drafts.indexed) {
-      final error = _validate(draft, takenEmails: emailsInFile);
+      final error = _validate(requester, draft, takenEmails: emailsInFile);
       // Line 1 is the header, so data starts at line 2.
       if (error != null) errors.add(RowError(row: index + 2, message: error));
       emailsInFile.add(_normalizeEmail(draft.email));
@@ -122,7 +122,11 @@ class MockEmployeeRepository implements EmployeeRepository {
       user.role == UserRole.hr && user.companyId != null;
 
   /// Returns an Indonesian error message, or null when the draft is valid.
-  String? _validate(EmployeeDraft draft, {required Set<String> takenEmails}) {
+  String? _validate(
+    AppUser requester,
+    EmployeeDraft draft, {
+    required Set<String> takenEmails,
+  }) {
     final name = draft.name.trim();
     final email = _normalizeEmail(draft.email);
 
@@ -131,6 +135,15 @@ class MockEmployeeRepository implements EmployeeRepository {
       return 'Nama maksimal $maxNameLength karakter.';
     }
     if (!_emailPattern.hasMatch(email)) return 'Format email tidak valid.';
+    final floor = draft.floor;
+    if (floor != null) {
+      final company = _db.companies
+          .where((c) => c.id == requester.companyId)
+          .firstOrNull;
+      if (company != null && !company.floors.contains(floor)) {
+        return 'Lantai $floor bukan lantai perusahaan Anda.';
+      }
+    }
     if (takenEmails.contains(email) || _db.users.any((u) => u.email == email)) {
       return 'Email $email sudah dipakai.';
     }
@@ -161,6 +174,7 @@ class MockEmployeeRepository implements EmployeeRepository {
       name: draft.name.trim(),
       email: _normalizeEmail(draft.email),
       employeeNumber: _nextEmployeeNumber(requester.companyId),
+      floor: draft.floor,
       mustChangePassword: true,
     );
     final password = _generatePassword();

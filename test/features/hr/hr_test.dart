@@ -5,6 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../helpers.dart';
 
+/// Picks a floor in the add-employee dialog.
+Future<void> pickFloor(WidgetTester tester, int floor) async {
+  await tester.tap(find.byType(DropdownButtonFormField<int>));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Lantai $floor').last);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   setUpAll(initIntl);
 
@@ -19,6 +27,7 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Nando');
     await tester.enterText(fields.at(1), 'nando@contoh-satu.test');
+    await pickFloor(tester, 3);
     await tester.tap(find.text(AppStrings.save));
     await tester.pumpAndSettle();
     final password = db.passwords['nando@contoh-satu.test']!;
@@ -68,6 +77,11 @@ void main() {
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), 'Karyawan Demo Baru');
     await tester.enterText(fields.at(1), 'baru@contoh-satu.test');
+    // The floor is required.
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.floorRequired), findsOneWidget);
+    await pickFloor(tester, 4);
     await tester.tap(find.text(AppStrings.save));
     await tester.pumpAndSettle();
 
@@ -75,7 +89,7 @@ void main() {
     await tester.tap(find.text(AppStrings.close));
     await tester.pumpAndSettle();
     expect(find.text('Karyawan Demo Baru'), findsOneWidget);
-    expect(find.text('baru@contoh-satu.test · EMP-003'), findsOneWidget);
+    expect(find.text('baru@contoh-satu.test · EMP-003 · Lantai 4'), findsOneWidget);
     expect(find.text('3 ${AppStrings.employeeCount}'), findsOneWidget);
   });
 

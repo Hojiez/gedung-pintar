@@ -6,15 +6,21 @@ import '../../../models/employee_draft.dart';
 /// Form dialog for one new employee. Returns the draft, or null if
 /// cancelled. The repository validates again (e.g. duplicate emails), so
 /// the rules hold even without this form.
-Future<EmployeeDraft?> showAddEmployeeDialog(BuildContext context) {
+Future<EmployeeDraft?> showAddEmployeeDialog(
+  BuildContext context, {
+  required List<int> floors,
+}) {
   return showDialog<EmployeeDraft>(
     context: context,
-    builder: (context) => const _AddEmployeeDialog(),
+    builder: (context) => _AddEmployeeDialog(floors: floors),
   );
 }
 
 class _AddEmployeeDialog extends StatefulWidget {
-  const _AddEmployeeDialog();
+  const _AddEmployeeDialog({required this.floors});
+
+  /// The company's floors, to pick the employee's floor from.
+  final List<int> floors;
 
   @override
   State<_AddEmployeeDialog> createState() => _AddEmployeeDialogState();
@@ -24,6 +30,7 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  int? _floor;
 
   @override
   void dispose() {
@@ -34,8 +41,13 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.of(context)
-        .pop(EmployeeDraft(name: _name.text.trim(), email: _email.text.trim()));
+    Navigator.of(context).pop(
+      EmployeeDraft(
+        name: _name.text.trim(),
+        email: _email.text.trim(),
+        floor: _floor,
+      ),
+    );
   }
 
   String? _required(String? value, String message) =>
@@ -73,6 +85,24 @@ class _AddEmployeeDialogState extends State<_AddEmployeeDialog> {
                 validator: (v) => _required(v, AppStrings.emailRequired),
                 onFieldSubmitted: (_) => _submit(),
               ),
+              if (widget.floors.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<int>(
+                  initialValue: _floor,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.employeeFloor,
+                  ),
+                  items: [
+                    for (final floor in widget.floors)
+                      DropdownMenuItem(
+                        value: floor,
+                        child: Text('Lantai $floor'),
+                      ),
+                  ],
+                  onChanged: (floor) => _floor = floor,
+                  validator: (v) => v == null ? AppStrings.floorRequired : null,
+                ),
+              ],
               const SizedBox(height: 16),
               Text(
                 AppStrings.employeeNumberAuto,

@@ -84,6 +84,7 @@ AppUser userFromRow(Row r) => AppUser(
   employeeNumber: r['employee_number'] as String?,
   avatarUrl: r['avatar_url'] as String?,
   phone: r['phone'] as String?,
+  floor: (r['floor'] as num?)?.toInt(),
   mustChangePassword: (r['must_change_password'] as bool?) ?? false,
   passwordResetRequestedAt: r['password_reset_requested_at'] == null
       ? null

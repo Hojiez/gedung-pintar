@@ -124,7 +124,10 @@ void _snack(BuildContext context, String message) =>
 
 Future<void> _addOne(BuildContext context) async {
   final vm = context.read<EmployeeListViewModel>();
-  final draft = await showAddEmployeeDialog(context);
+  final draft = await showAddEmployeeDialog(
+    context,
+    floors: vm.company?.floors ?? const [],
+  );
   if (draft == null || !context.mounted) return;
   switch (await vm.addEmployee(draft)) {
     case Ok(:final value):

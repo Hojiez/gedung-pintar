@@ -24,7 +24,11 @@ class EmployeeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final infoLine = [employee.email, ?employee.employeeNumber].join(' · ');
+    final infoLine = [
+      employee.email,
+      ?employee.employeeNumber,
+      if (employee.floor != null) 'Lantai ${employee.floor}',
+    ].join(' · ');
     final statusParts = <String>[
       if (employee.mustChangePassword)
         'Belum ganti password'

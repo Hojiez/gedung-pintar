@@ -88,7 +88,8 @@ Future<bool> submitOrder(BuildContext context, ServicesViewModel vm) async {
     Err() => null,
   };
   final floors = (company?.floors.isNotEmpty ?? false) ? company!.floors : [1];
-  floorCtrl.text = '${floors.first}';
+  // Start on the employee's own floor when HR set one.
+  floorCtrl.text = '${floors.contains(vm.user.floor) ? vm.user.floor : floors.first}';
   final today = DateTime.now();
   final load = await vm.deliveryLoad(
     today,
