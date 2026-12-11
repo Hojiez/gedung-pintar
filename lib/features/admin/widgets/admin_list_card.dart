@@ -34,11 +34,14 @@ class AdminListCard extends StatelessWidget {
           style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
-        Expanded(
+        // Flexible, not Expanded: the card is as tall as its rows and only
+        // scrolls when they do not fit, so a short list leaves no empty space.
+        Flexible(
           child: children.isEmpty
               ? Align(alignment: Alignment.topCenter, child: emptyState)
               : Card(
                   child: ListView.separated(
+                    shrinkWrap: true,
                     itemCount: children.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
                     itemBuilder: (context, i) => children[i],
