@@ -47,4 +47,31 @@ class SupabaseServiceRepository implements ServiceRepository {
       );
     });
   }
+
+  @override
+  Future<Result<ServiceItem>> updateService(
+    AppUser requester, {
+    required String id,
+    required String name,
+    required int priceRupiah,
+    required ServiceCategory category,
+  }) async {
+    if (requester.role != UserRole.adminGedung) {
+      return const Result.err(PermissionDenied());
+    }
+    return guard(() async {
+      await _client.rpc(
+        'admin_update_service',
+        params: {
+          'p_id': id,
+          'p_name': name,
+          'p_price_rupiah': priceRupiah,
+          'p_category': category.name,
+        },
+      );
+      return serviceFromRow(
+        await _client.from('services').select().eq('id', id).single(),
+      );
+    });
+  }
 }
