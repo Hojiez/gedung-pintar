@@ -5,6 +5,13 @@ on:
     branches: [ main, master ]
   workflow_dispatch: # Allow manual trigger
 
+permissions:
+  contents: write
+
+concurrency:
+  group: web-deploy
+  cancel-in-progress: true
+
 jobs:
   build-and-deploy:
     name: Build and Deploy Web
@@ -17,7 +24,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.27.1'
+          flutter-version: '3.50.1'
           channel: 'stable'
           cache: true
       
@@ -29,11 +36,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       
-      - name: Analyze code
-        run: flutter analyze
+      - name: Run tests
+        run: flutter test
       
       - name: Build Web
-        run: flutter build web --release --no-tree-shake-icons
+        run: flutter build web --release --no-tree-shake-icons --base-href /${{ github.event.repository.name }}/
       
       - name: Create .nojekyll file
         run: touch build/web/.nojekyll
@@ -43,7 +50,6 @@ jobs:
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./build/web
-          cname: gedungpintar.example.com  # Optional: replace with your domain
       
       - name: Create deployment summary
         run: |
