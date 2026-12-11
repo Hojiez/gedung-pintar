@@ -109,9 +109,7 @@ class _GeofenceMapState extends State<GeofenceMap> {
                       ),
                     ],
                   ),
-                SimpleAttributionLayer(
-                  builder: (_) => const Text('© OpenStreetMap'),
-                ),
+                SimpleAttributionLayer(builder: (_) => const Text('© OpenStreetMap')),
               ],
             );
           },

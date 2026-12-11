@@ -8,7 +8,10 @@ import '../../../models/loyalty_account.dart';
 
 /// Building admin: view employee points and adjust them manually.
 class AdminPointsViewModel extends ChangeNotifier {
-  AdminPointsViewModel({required this.user, required this._loyalty});
+  AdminPointsViewModel({
+    required this.user,
+    required this._loyalty,
+  });
 
   final AppUser user;
   final LoyaltyRepository _loyalty;

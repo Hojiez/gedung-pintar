@@ -62,9 +62,7 @@ class CompanyListViewModel extends ChangeNotifier {
       hrEmail: hrEmail,
     );
     if (result is Ok<NewCompany>) {
-      if (await _companies.listCompaniesInMyBuilding(user) case Ok(
-        :final value,
-      )) {
+      if (await _companies.listCompaniesInMyBuilding(user) case Ok(:final value)) {
         companies = value;
       }
     }
