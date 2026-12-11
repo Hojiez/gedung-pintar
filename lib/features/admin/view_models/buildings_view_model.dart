@@ -48,6 +48,7 @@ class BuildingsViewModel extends ChangeNotifier {
       latitude: v.geofence.latitude,
       longitude: v.geofence.longitude,
       radiusMeters: v.geofence.radiusMeters,
+      copyCatalogFrom: v.copyCatalog ? activeId : null,
     );
     if (created case Ok(:final value)) {
       final switched = await _session.switchBuilding(value.id);
@@ -104,4 +105,9 @@ class BuildingsViewModel extends ChangeNotifier {
 }
 
 /// Name, floors and location typed in the building form.
-typedef BuildingFormValues = ({String name, int totalFloors, GeoFence geofence});
+typedef BuildingFormValues = ({
+  String name,
+  int totalFloors,
+  GeoFence geofence,
+  bool copyCatalog,
+});

@@ -81,6 +81,7 @@ class SupabaseBuildingRepository implements BuildingRepository {
     required double latitude,
     required double longitude,
     double radiusMeters = 100,
+    String? copyCatalogFrom,
   }) async {
     if (requester.role != UserRole.adminGedung) {
       return const Result.err(PermissionDenied());
@@ -95,6 +96,7 @@ class SupabaseBuildingRepository implements BuildingRepository {
                   'p_latitude': latitude,
                   'p_longitude': longitude,
                   'p_radius_meters': radiusMeters,
+                  'p_copy_from': copyCatalogFrom,
                 },
               )
               as String;

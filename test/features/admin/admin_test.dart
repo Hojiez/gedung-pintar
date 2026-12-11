@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gedung_pintar/core/constants/app_strings.dart';
 import 'package:gedung_pintar/core/result.dart';
+import 'package:gedung_pintar/data/repositories/company_repository.dart';
+import 'package:gedung_pintar/models/app_user.dart';
 import 'package:gedung_pintar/data/mock/mock_building_repository.dart';
 import 'package:gedung_pintar/data/mock/mock_database.dart';
 import 'package:gedung_pintar/models/building.dart';
@@ -59,7 +61,11 @@ void main() {
           id: 'bld-2',
           name: 'Menara Kedua',
           totalFloors: 5,
-          geofence: GeoFence(latitude: -6.3, longitude: 106.9, radiusMeters: 80),
+          geofence: GeoFence(
+            latitude: -6.3,
+            longitude: 106.9,
+            radiusMeters: 80,
+          ),
         ),
       );
       db.buildingAdmins['user-admin']!.add('bld-2');
@@ -84,26 +90,29 @@ void main() {
       expect(mine, hasLength(2));
     });
 
-    test('switching changes the admin building, only to a managed one', () async {
-      final db = dbWithSecondBuilding();
-      final repo = MockBuildingRepository(db);
-      final admin = userById(db, 'user-admin');
-      unwrap(await repo.switchBuilding(admin, 'bld-2'));
-      expect(userById(db, 'user-admin').buildingId, 'bld-2');
+    test(
+      'switching changes the admin building, only to a managed one',
+      () async {
+        final db = dbWithSecondBuilding();
+        final repo = MockBuildingRepository(db);
+        final admin = userById(db, 'user-admin');
+        unwrap(await repo.switchBuilding(admin, 'bld-2'));
+        expect(userById(db, 'user-admin').buildingId, 'bld-2');
 
-      db.buildings.add(
-        const Building(
-          id: 'bld-3',
-          name: 'Bukan Milik Admin',
-          geofence: GeoFence(latitude: 0, longitude: 0, radiusMeters: 50),
-        ),
-      );
-      expect(
-        failureOf(await repo.switchBuilding(admin, 'bld-3')),
-        isA<PermissionDenied>(),
-      );
-      expect(userById(db, 'user-admin').buildingId, 'bld-2');
-    });
+        db.buildings.add(
+          const Building(
+            id: 'bld-3',
+            name: 'Bukan Milik Admin',
+            geofence: GeoFence(latitude: 0, longitude: 0, radiusMeters: 50),
+          ),
+        );
+        expect(
+          failureOf(await repo.switchBuilding(admin, 'bld-3')),
+          isA<PermissionDenied>(),
+        );
+        expect(userById(db, 'user-admin').buildingId, 'bld-2');
+      },
+    );
 
     test('floors cannot drop below a floor a company already uses', () async {
       final db = freshDb(); // PT Contoh Tiga is on floor 7
@@ -161,11 +170,185 @@ void main() {
     });
   });
 
+  group('companies and catalog', () {
+    CompanyRepository companiesOf(MockDatabase db) => MockCompanyRepository(db);
+
+    Future<Result<NewCompany>> add(
+      MockDatabase db, {
+      String name = 'PT Baru',
+      List<int> floors = const [2],
+      String hrEmail = 'hr@baru.test',
+    }) => companiesOf(db).createCompany(
+      userById(db, 'user-admin'),
+      name: name,
+      floors: floors,
+      hrName: 'HR Baru',
+      hrEmail: hrEmail,
+    );
+
+    test('a new company gets its floors sorted and an HR login', () async {
+      final db = freshDb();
+      final made = unwrap(await add(db, floors: [4, 2, 4]));
+      expect(made.company.floors, [2, 4]);
+      expect(made.hr.user.role, UserRole.hr);
+      expect(made.hr.user.companyId, made.company.id);
+      expect(made.hr.user.mustChangePassword, isTrue);
+      expect(db.passwords['hr@baru.test'], made.hr.temporaryPassword);
+      final listed = unwrap(
+        await companiesOf(db)
+            .listCompaniesInMyBuilding(userById(db, 'user-admin')),
+      );
+      expect(listed.map((c) => c.name), contains('PT Baru'));
+    });
+
+    test('bad floors, names and e-mails are rejected', () async {
+      final db = freshDb(); // 10 floors, PT Contoh Satu exists
+      expect(failureOf(await add(db, floors: [])), isA<ValidationFailure>());
+      expect(failureOf(await add(db, floors: [11])), isA<ValidationFailure>());
+      expect(failureOf(await add(db, floors: [0])), isA<ValidationFailure>());
+      expect(
+        failureOf(await add(db, name: 'pt contoh satu')),
+        isA<ValidationFailure>(),
+      );
+      expect(
+        failureOf(await add(db, hrEmail: 'hr@contoh-satu.test')),
+        isA<ValidationFailure>(),
+      );
+      expect(
+        failureOf(await add(db, hrEmail: 'bukan-email')),
+        isA<ValidationFailure>(),
+      );
+      expect(db.companies, hasLength(3)); // nothing was saved
+    });
+
+    test('only the building admin can add a company', () async {
+      final db = freshDb();
+      expect(
+        failureOf(
+          await companiesOf(db).createCompany(
+            userById(db, 'user-hr-a'),
+            name: 'PT Nakal',
+            floors: const [1],
+            hrName: 'X',
+            hrEmail: 'x@nakal.test',
+          ),
+        ),
+        isA<PermissionDenied>(),
+      );
+    });
+
+    test('a new building copies the catalog only when asked', () async {
+      final db = freshDb();
+      final repo = MockBuildingRepository(db);
+      final admin = userById(db, 'user-admin');
+      final sourceServices = db.services
+          .where((s) => s.buildingId == 'bld-1')
+          .length;
+      final sourceRewards = db.rewards
+          .where((r) => r.buildingId == 'bld-1')
+          .length;
+
+      final copied = unwrap(
+        await repo.createBuilding(
+          admin,
+          name: 'Dengan Salinan',
+          totalFloors: 5,
+          latitude: 0,
+          longitude: 0,
+          copyCatalogFrom: 'bld-1',
+        ),
+      );
+      final empty = unwrap(
+        await repo.createBuilding(
+          admin,
+          name: 'Tanpa Salinan',
+          totalFloors: 5,
+          latitude: 0,
+          longitude: 0,
+        ),
+      );
+      expect(
+        db.services.where((s) => s.buildingId == copied.id),
+        hasLength(sourceServices),
+      );
+      expect(
+        db.rewards.where((r) => r.buildingId == copied.id),
+        hasLength(sourceRewards),
+      );
+      expect(db.services.where((s) => s.buildingId == empty.id), isEmpty);
+      // Copies are new rows, not shared ones.
+      final ids = db.services.map((s) => s.id).toSet();
+      expect(ids, hasLength(db.services.length));
+    });
+
+    test(
+      'the catalog cannot be copied from a building the admin does not manage',
+      () async {
+        final db = freshDb();
+        db.buildings.add(
+          const Building(
+            id: 'bld-x',
+            name: 'Bukan Milik Admin',
+            geofence: GeoFence(latitude: 0, longitude: 0, radiusMeters: 50),
+          ),
+        );
+        expect(
+          failureOf(
+            await MockBuildingRepository(db).createBuilding(
+              userById(db, 'user-admin'),
+              name: 'Curang',
+              totalFloors: 3,
+              latitude: 0,
+              longitude: 0,
+              copyCatalogFrom: 'bld-x',
+            ),
+          ),
+          isA<PermissionDenied>(),
+        );
+        expect(db.buildings.where((b) => b.name == 'Curang'), isEmpty);
+      },
+    );
+
+    testWidgets('admin adds a PT on a floor and its HR can log in', (
+      tester,
+    ) async {
+      final db = freshDb();
+      await pumpGedungApp(tester, db: db);
+      await loginAs(tester, 'Admin Gedung Demo');
+
+      await tester.tap(find.byTooltip('Tambah PT di lantai 9'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'PT Lantai Sembilan');
+      await tester.enterText(fields.at(1), 'Hera');
+      await tester.enterText(fields.at(2), 'hera@lantai9.test');
+      await tester.tap(find.text(AppStrings.save));
+      await tester.pumpAndSettle();
+
+      // The password is shown once; the floor now lists the company.
+      final password = db.passwords['hera@lantai9.test']!;
+      expect(find.text(password), findsOneWidget);
+      await tester.tap(find.text(AppStrings.close));
+      await tester.pumpAndSettle();
+      expect(find.text('PT Lantai Sembilan'), findsOneWidget);
+
+      await tester.tap(find.text(AppStrings.logout).first);
+      await tester.pumpAndSettle();
+      final login = find.byType(TextFormField);
+      await tester.enterText(login.at(0), 'hera@lantai9.test');
+      await tester.enterText(login.at(1), password);
+      await tester.tap(find.widgetWithText(FilledButton, AppStrings.signIn));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.changePasswordTitle), findsOneWidget);
+    });
+  });
+
   testWidgets('admin pages show companies and services', (tester) async {
     await pumpGedungApp(tester);
     await loginAs(tester, 'Admin Gedung Demo');
 
-    expect(find.text('PT Contoh Satu'), findsOneWidget);
+    // PT Contoh Satu rents floors 3 and 4, so it is listed under both.
+    expect(find.text('PT Contoh Satu'), findsNWidgets(2));
     expect(find.text('3 ${AppStrings.companyCount}'), findsOneWidget);
 
     await tester.tap(find.text(AppStrings.navServices).first);

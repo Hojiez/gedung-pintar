@@ -1,6 +1,8 @@
 import '../../core/result.dart';
 import '../../models/app_user.dart';
 import '../../models/building.dart';
+import '../../models/reward_item.dart';
+import '../../models/service_item.dart';
 import '../repositories/building_repository.dart';
 import 'mock_database.dart';
 
@@ -106,6 +108,7 @@ class MockBuildingRepository implements BuildingRepository {
     required double latitude,
     required double longitude,
     double radiusMeters = 100,
+    String? copyCatalogFrom,
   }) async {
     await _db.simulateLatency();
     if (requester.role != UserRole.adminGedung) {
@@ -118,6 +121,11 @@ class MockBuildingRepository implements BuildingRepository {
     if (totalFloors < 1) {
       return const Result.err(ValidationFailure('Jumlah lantai minimal 1.'));
     }
+    if (copyCatalogFrom != null && !_manages(requester, copyCatalogFrom)) {
+      return const Result.err(
+        PermissionDenied('Anda tidak mengelola gedung sumber.'),
+      );
+    }
     final building = Building(
       id: _db.nextId('bldg'),
       name: cleanName,
@@ -129,6 +137,31 @@ class MockBuildingRepository implements BuildingRepository {
       ),
     );
     _db.buildings.add(building);
+    if (copyCatalogFrom != null) {
+      for (final s in _db.services.where((s) => s.buildingId == copyCatalogFrom).toList()) {
+        _db.services.add(
+          ServiceItem(
+            id: _db.nextId('svc'),
+            buildingId: building.id,
+            name: s.name,
+            priceRupiah: s.priceRupiah,
+            category: s.category,
+          ),
+        );
+      }
+      for (final r in _db.rewards.where((r) => r.buildingId == copyCatalogFrom).toList()) {
+        _db.rewards.add(
+          RewardItem(
+            id: _db.nextId('rwd'),
+            buildingId: building.id,
+            name: r.name,
+            description: r.description,
+            costPoints: r.costPoints,
+            category: r.category,
+          ),
+        );
+      }
+    }
     (_db.buildingAdmins[requester.id] ??= {}).add(building.id);
     return Result.ok(building);
   }

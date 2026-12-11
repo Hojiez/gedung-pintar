@@ -9,6 +9,8 @@ import '../../../models/employee_draft.dart';
 Future<void> showCredentialsDialog(
   BuildContext context, {
   required List<NewEmployeeAccount> accounts,
+  String title = AppStrings.accountsCreatedTitle,
+  String body = AppStrings.accountsCreatedBody,
 }) {
   final text = accounts
       .map((a) => '${a.user.name}\t${a.user.email}\t${a.temporaryPassword}')
@@ -16,14 +18,14 @@ Future<void> showCredentialsDialog(
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text(AppStrings.accountsCreatedTitle),
+      title: Text(title),
       content: SizedBox(
         width: 520,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(AppStrings.accountsCreatedBody),
+            Text(body),
             const SizedBox(height: 16),
             Flexible(
               child: SingleChildScrollView(
