@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_strings.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/router/app_routes.dart';
+import '../../core/widgets/app_tour.dart';
 import '../../core/widgets/theme_toggle_button.dart';
 import '../../core/session/session_controller.dart';
 import 'app_sidebar.dart';
@@ -38,12 +39,15 @@ class AdaptiveShell extends StatelessWidget {
       return Scaffold(
         body: Row(
           children: [
-            AppSidebar(
-              items: items,
-              selectedIndex: index,
-              onSelect: _goTo,
-              user: user,
-              onLogout: session.signOut,
+            KeyedSubtree(
+              key: AppTour.navigationKey,
+              child: AppSidebar(
+                items: items,
+                selectedIndex: index,
+                onSelect: _goTo,
+                user: user,
+                onLogout: session.signOut,
+              ),
             ),
             Expanded(child: shell),
           ],
@@ -64,17 +68,20 @@ class AdaptiveShell extends StatelessWidget {
         ],
       ),
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: _goTo,
-        destinations: [
-          for (final item in items)
-            NavigationDestination(
-              icon: Icon(item.icon),
-              selectedIcon: Icon(item.selectedIcon),
-              label: item.label,
-            ),
-        ],
+      bottomNavigationBar: KeyedSubtree(
+        key: AppTour.navigationKey,
+        child: NavigationBar(
+          selectedIndex: index,
+          onDestinationSelected: _goTo,
+          destinations: [
+            for (final item in items)
+              NavigationDestination(
+                icon: Icon(item.icon),
+                selectedIcon: Icon(item.selectedIcon),
+                label: item.label,
+              ),
+          ],
+        ),
       ),
     );
   }
