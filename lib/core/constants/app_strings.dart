@@ -96,6 +96,30 @@ abstract final class AppStrings {
   static const recentPoints = 'Riwayat poin terbaru';
   static const noTransactions = 'Belum ada riwayat poin.';
 
+  // Tur aplikasi
+  static const tourStart = 'Tur aplikasi';
+  static const tourSkip = 'Lewati';
+  static const tourBack = 'Kembali';
+  static const tourNext = 'Lanjut';
+  static const tourDone = 'Selesai';
+  static const tourPointsTitle = 'Saldo poin kamu';
+  static const tourPointsBody =
+      'Setiap belanja Rp 1.000 dapat 1 poin. Poin bisa ditukar hadiah.';
+  static const tourCheckInTitle = 'Absen 1 ketuk';
+  static const tourCheckInBody =
+      'Absen masuk di sini. Hanya bisa dari dalam gedung, dan wajahmu '
+      'dicek dulu, jadi tidak bisa titip absen.';
+  static const tourStreakTitle = 'Streak mingguan';
+  static const tourStreakBody =
+      'Masuk 5 hari kerja berturut-turut untuk bonus poin. Makin panjang '
+      'streak, makin besar bonusnya.';
+  static const tourHistoryTitle = 'Riwayat poin';
+  static const tourHistoryBody =
+      'Semua poin yang masuk dan keluar tercatat di sini.';
+  static const tourMenuTitle = 'Menu';
+  static const tourMenuBody =
+      'Pesan galon, jajan, atau laundry di Layanan. Tukar poin di Hadiah.';
+
   // Layanan
   static const tabOrder = 'Pesan';
   static const tabHistory = 'Riwayat';

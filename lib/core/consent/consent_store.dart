@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract interface class ConsentStore {
   Future<bool> hasAcceptedTerms(String userId);
   Future<void> acceptTerms(String userId);
+  Future<bool> hasSeenTour(String userId);
+  Future<void> markTourSeen(String userId);
 }
 
 class PrefsConsentStore implements ConsentStore {
@@ -17,14 +19,28 @@ class PrefsConsentStore implements ConsentStore {
   @override
   Future<void> acceptTerms(String userId) async =>
       (await SharedPreferences.getInstance()).setBool(_key(userId), true);
+
+  static String _tourKey(String userId) => 'tour_seen_$userId';
+
+  @override
+  Future<bool> hasSeenTour(String userId) async =>
+      (await SharedPreferences.getInstance()).getBool(_tourKey(userId)) ??
+      false;
+
+  @override
+  Future<void> markTourSeen(String userId) async =>
+      (await SharedPreferences.getInstance()).setBool(_tourKey(userId), true);
 }
 
 /// In-memory store for tests.
 class MemoryConsentStore implements ConsentStore {
-  MemoryConsentStore({this.acceptedByDefault = false});
+  MemoryConsentStore({this.acceptedByDefault = false, bool? tourSeenByDefault})
+    : tourSeenByDefault = tourSeenByDefault ?? acceptedByDefault;
 
   final bool acceptedByDefault;
+  final bool tourSeenByDefault;
   final _accepted = <String>{};
+  final _toured = <String>{};
 
   @override
   Future<bool> hasAcceptedTerms(String userId) async =>
@@ -32,4 +48,11 @@ class MemoryConsentStore implements ConsentStore {
 
   @override
   Future<void> acceptTerms(String userId) async => _accepted.add(userId);
+
+  @override
+  Future<bool> hasSeenTour(String userId) async =>
+      tourSeenByDefault || _toured.contains(userId);
+
+  @override
+  Future<void> markTourSeen(String userId) async => _toured.add(userId);
 }

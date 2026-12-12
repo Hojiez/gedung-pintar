@@ -29,12 +29,23 @@ class SessionController extends ChangeNotifier {
   final Set<UserRole> allowedRoles;
   AppUser? _currentUser;
   bool _termsAccepted = false;
+  bool _tourSeen = true;
 
   AppUser? get currentUser => _currentUser;
   bool get isSignedIn => _currentUser != null;
 
   /// Whether this user accepted the terms of service on this device.
   bool get termsAccepted => _termsAccepted;
+
+  /// Whether this user already saw the guided tour on this device.
+  bool get tourSeen => _tourSeen;
+
+  Future<void> markTourSeen() async {
+    final user = _currentUser;
+    if (user == null || _tourSeen) return;
+    _tourSeen = true;
+    await _consent.markTourSeen(user.id);
+  }
 
   Future<void> acceptTerms() async {
     final user = _currentUser;
@@ -53,6 +64,7 @@ class SessionController extends ChangeNotifier {
       return;
     }
     _termsAccepted = await _consent.hasAcceptedTerms(user.id);
+    _tourSeen = await _consent.hasSeenTour(user.id);
     _currentUser = user;
     notifyListeners();
   }
@@ -77,6 +89,7 @@ class SessionController extends ChangeNotifier {
         return const Result.err(PermissionDenied(AppStrings.webOnlyAccount));
       }
       _termsAccepted = await _consent.hasAcceptedTerms(value.id);
+      _tourSeen = await _consent.hasSeenTour(value.id);
       _currentUser = value;
       notifyListeners();
     }
