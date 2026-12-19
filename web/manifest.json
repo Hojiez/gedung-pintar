@@ -1,6 +1,6 @@
 {
-    "name": "gedung_pintar",
-    "short_name": "gedung_pintar",
+    "name": "Gedung Pintar",
+    "short_name": "Gedung Pintar",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

@@ -1,4 +1,4 @@
-package id.ac.kampus.gedung_pintar
+package com.gedungpintar.app
 
 import io.flutter.embedding.android.FlutterActivity
 

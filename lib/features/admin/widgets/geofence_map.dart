@@ -78,7 +78,7 @@ class _GeofenceMapState extends State<GeofenceMap> {
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'id.ac.kampus.gedung_pintar',
+                  userAgentPackageName: 'com.gedungpintar.app',
                 ),
                 if (centre != null && radius > 0)
                   CircleLayer(
