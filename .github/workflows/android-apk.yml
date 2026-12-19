@@ -2,6 +2,15 @@
 # release, so it can be downloaded straight to a phone from
 # https://github.com/<owner>/<repo>/releases/latest
 #
+# It also builds an Android App Bundle (gedung-pintar.aab) for Google Play,
+# uploaded as the "gedung-pintar-aab" artifact of the run. Play rejects a
+# bundle signed with the debug key, so the bundle is only built when the
+# signing secrets below are set.
+#
+# Versions: versionName comes from `version:` in pubspec.yaml (bump it for
+# each store release); versionCode is the workflow run number, so it always
+# goes up, which Play requires.
+#
 # Signing: add these repository secrets to sign every build with the same
 # key (needed so a new APK installs over the old one without uninstalling):
 #   ANDROID_KEYSTORE_BASE64   base64 of the .jks file
@@ -74,6 +83,28 @@ jobs:
         with:
           name: gedung-pintar-apk
           path: gedung-pintar.apk
+
+      - name: Build App Bundle (Google Play)
+        if: env.ANDROID_KEYSTORE_PATH != ''
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release --build-number=${{ github.run_number }}
+          mv build/app/outputs/bundle/release/app-release.aab gedung-pintar.aab
+          version=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          echo "::notice title=App Bundle::versionName $version, versionCode ${{ github.run_number }}"
+
+      - name: App Bundle skipped
+        if: env.ANDROID_KEYSTORE_PATH == ''
+        run: echo "::warning title=App Bundle::Not built. Google Play needs a release key; add the ANDROID_KEYSTORE_* secrets."
+
+      - uses: actions/upload-artifact@v4
+        if: env.ANDROID_KEYSTORE_PATH != ''
+        with:
+          name: gedung-pintar-aab
+          path: gedung-pintar.aab
 
       - name: Publish release
         if: github.ref == 'refs/heads/main'
